@@ -54,6 +54,10 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  tomcat:
+    # Tomcat avviser requester med flere enn 10 språk i Accept-Language med 500. Frontend-proxyen
+    # videresender brukerens nettleserheader uendret.
+    max-locale-count: 100
 
 management:
   endpoints:
