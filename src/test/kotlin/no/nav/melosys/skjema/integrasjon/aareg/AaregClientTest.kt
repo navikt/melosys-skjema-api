@@ -44,7 +44,7 @@ class AaregClientTest : ApiTestBase() {
     }
 
     @Test
-    fun `hentOrdinaereArbeidsforhold sender forventet request og deserialiserer arbeidsforhold`() {
+    fun `hentArbeidsforhold sender forventet request og deserialiserer arbeidsforhold`() {
         every { oAuth2AccessTokenService.getAccessToken(any()) } returns OAuth2AccessTokenResponse(access_token = "aareg-token")
         wireMockServer.stubFor(
             any(anyUrl())
@@ -67,7 +67,7 @@ class AaregClientTest : ApiTestBase() {
                 )
         )
 
-        val arbeidsforhold = aaregClient.hentOrdinaereArbeidsforhold("12345678910")
+        val arbeidsforhold = aaregClient.hentArbeidsforhold("12345678910")
 
         arbeidsforhold shouldBe listOf(
             Arbeidsforhold(
@@ -79,7 +79,7 @@ class AaregClientTest : ApiTestBase() {
         )
         wireMockServer.verify(
             getRequestedFor(urlPathEqualTo("/api/v2/arbeidstaker/arbeidsforhold"))
-                .withQueryParam("arbeidsforholdtype", equalTo("ordinaertArbeidsforhold"))
+                .withQueryParam("arbeidsforholdtype", equalTo("ordinaertArbeidsforhold,maritimtArbeidsforhold,frilanserOppdragstakerHonorarPersonerMm"))
                 .withQueryParam("arbeidsforholdstatus", equalTo("AKTIV,AVSLUTTET,FREMTIDIG"))
                 .withHeader("Nav-Personident", equalTo("12345678910"))
                 .withHeader(HttpHeaders.AUTHORIZATION, equalTo("Bearer aareg-token"))
@@ -87,18 +87,18 @@ class AaregClientTest : ApiTestBase() {
     }
 
     @Test
-    fun `hentOrdinaereArbeidsforhold returnerer tom liste når arbeidstakeren ikke har arbeidsforhold`() {
+    fun `hentArbeidsforhold returnerer tom liste når arbeidstakeren ikke har arbeidsforhold`() {
         every { oAuth2AccessTokenService.getAccessToken(any()) } returns OAuth2AccessTokenResponse(access_token = "aareg-token")
         wireMockServer.stubFor(
             any(anyUrl())
                 .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody("[]"))
         )
 
-        aaregClient.hentOrdinaereArbeidsforhold("12345678910") shouldHaveSize 0
+        aaregClient.hentArbeidsforhold("12345678910") shouldHaveSize 0
     }
 
     @Test
-    fun `hentOrdinaereArbeidsforhold kaster feil når AAREG avviser kallet`() {
+    fun `hentArbeidsforhold kaster feil når AAREG avviser kallet`() {
         every { oAuth2AccessTokenService.getAccessToken(any()) } returns OAuth2AccessTokenResponse(access_token = "aareg-token")
         wireMockServer.stubFor(
             any(anyUrl())
@@ -106,7 +106,7 @@ class AaregClientTest : ApiTestBase() {
         )
 
         assertThrows<HttpClientErrorException.Forbidden> {
-            aaregClient.hentOrdinaereArbeidsforhold("12345678910")
+            aaregClient.hentArbeidsforhold("12345678910")
         }
     }
 }

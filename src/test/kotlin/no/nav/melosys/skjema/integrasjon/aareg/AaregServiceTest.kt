@@ -36,8 +36,8 @@ class AaregServiceTest : FunSpec({
     )
 
     fun harTreff(vararg arbeidsforhold: Arbeidsforhold): Boolean {
-        every { aaregClient.hentOrdinaereArbeidsforhold(fnr) } returns arbeidsforhold.toList()
-        return aaregService.harOrdinaertArbeidsforhold(fnr, orgnr, juridiskEnhetOrgnr, soknadsperiode)
+        every { aaregClient.hentArbeidsforhold(fnr) } returns arbeidsforhold.toList()
+        return aaregService.harArbeidsforhold(fnr, orgnr, juridiskEnhetOrgnr, soknadsperiode)
     }
 
     test("aktivt arbeidsforhold hos oppgitt arbeidsgiver gir treff") {
@@ -52,8 +52,16 @@ class AaregServiceTest : FunSpec({
         harTreff(arbeidsforhold(arbeidsgiver = "920000001", opplysningspliktig = "920000000")) shouldBe false
     }
 
-    test("arbeidsforhold av annen type enn ordinært gir ikke treff") {
-        harTreff(arbeidsforhold(type = "maritimtArbeidsforhold")) shouldBe false
+    test("maritimt arbeidsforhold hos oppgitt arbeidsgiver gir treff") {
+        harTreff(arbeidsforhold(type = ARBEIDSFORHOLDTYPE_MARITIMT)) shouldBe true
+    }
+
+    test("frilanserarbeidsforhold hos oppgitt arbeidsgiver gir treff") {
+        harTreff(arbeidsforhold(type = ARBEIDSFORHOLDTYPE_FRILANSER)) shouldBe true
+    }
+
+    test("arbeidsforhold i forenklet oppgjørsordning gir ikke treff") {
+        harTreff(arbeidsforhold(type = "forenkletOppgjoersordning")) shouldBe false
     }
 
     test("arbeidsforhold som dekker nøyaktig søknadsperioden gir treff") {
@@ -99,7 +107,7 @@ class AaregServiceTest : FunSpec({
         val iDag = LocalDate.now()
 
         fun opplysningspliktige(vararg arbeidsforhold: Arbeidsforhold): List<String> {
-            every { aaregClient.hentOrdinaereArbeidsforhold(fnr) } returns arbeidsforhold.toList()
+            every { aaregClient.hentArbeidsforhold(fnr) } returns arbeidsforhold.toList()
             return aaregService.hentOpplysningspliktigeForAktiveArbeidsforhold(fnr)
         }
 
@@ -121,8 +129,12 @@ class AaregServiceTest : FunSpec({
             ) shouldBe emptyList()
         }
 
-        test("arbeidsforhold av annen type enn ordinært er ikke med") {
-            opplysningspliktige(arbeidsforhold(type = "maritimtArbeidsforhold")) shouldBe emptyList()
+        test("maritime og frilanserarbeidsforhold er med, forenklet oppgjørsordning er ikke med") {
+            opplysningspliktige(
+                arbeidsforhold(type = ARBEIDSFORHOLDTYPE_MARITIMT, opplysningspliktig = "920000000"),
+                arbeidsforhold(type = ARBEIDSFORHOLDTYPE_FRILANSER, opplysningspliktig = "930000000"),
+                arbeidsforhold(type = "forenkletOppgjoersordning", opplysningspliktig = "940000000")
+            ) shouldBe listOf("920000000", "930000000")
         }
 
         test("samme opplysningspliktig returneres bare én gang") {

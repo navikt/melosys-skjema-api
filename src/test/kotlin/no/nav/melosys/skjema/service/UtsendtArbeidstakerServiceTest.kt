@@ -531,7 +531,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                 test("deaktivert flyt lagrer AAREG-status for $skjemadel med statlig=$statlig uten å endre svar") {
                     unleash.enableAllExcept(ToggleNavn.STATSANSATT_FLYT.navn)
                     val skjema = utkast(skjemadel, statlig)
-                    every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns false
+                    every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns false
                     val forventetData = when (val data = skjema.data) {
                         is UtsendtArbeidstakerArbeidstakersSkjemaDataDto -> data.copy(utsendingsperiodeOgLand = periode)
                         is UtsendtArbeidstakerArbeidsgiversSkjemaDataDto -> data.copy(utsendingsperiodeOgLand = periode)
@@ -543,7 +543,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
 
                     skjema.data shouldBe forventetData
                     skjema.utsendtArbeidstakerMetadataOrThrow().harArbeidsforholdIAareg shouldBe false
-                    verify(exactly = 1) { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+                    verify(exactly = 1) { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) }
                 }
             }
 
@@ -552,38 +552,38 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                     unleash.enableAllExcept(ToggleNavn.STATSANSATT_FLYT.navn)
                     val skjema = utkast(Skjemadel.ARBEIDSTAKERS_DEL, true)
                     val opprinneligData = skjema.data
-                    every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns treff
+                    every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns treff
 
                     lagrePeriode(skjema)
 
                     skjema.data shouldBe opprinneligData
                     skjema.utsendtArbeidstakerMetadataOrThrow().erStatsansatt shouldBe treff
                     skjema.utsendtArbeidstakerMetadataOrThrow().harArbeidsforholdIAareg shouldBe treff
-                    verify(exactly = 1) { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+                    verify(exactly = 1) { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) }
                 }
             }
 
             test("AAREG-status oppdateres også når statsansattflyten skrus av") {
                 val skjema = utkast(Skjemadel.ARBEIDSGIVERS_DEL, false)
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returnsMany listOf(false, true)
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returnsMany listOf(false, true)
 
                 lagrePeriode(skjema)
                 unleash.enableAllExcept(ToggleNavn.STATSANSATT_FLYT.navn)
                 lagrePeriode(skjema)
 
                 skjema.utsendtArbeidstakerMetadataOrThrow().harArbeidsforholdIAareg shouldBe true
-                verify(exactly = 2) { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+                verify(exactly = 2) { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) }
             }
 
             test("arbeidstakers del hos statlig arbeidsgiver med treff i AAREG settes som statsansatt") {
                 val skjema = utkast(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true)
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns true
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
 
                 lagrePeriode(skjema)
 
                 skjema.utsendtArbeidstakerMetadataOrThrow().erStatsansatt shouldBe true
                 verify(exactly = 1) {
-                    mockAaregService.harOrdinaertArbeidsforhold(
+                    mockAaregService.harArbeidsforhold(
                         skjema.fnr,
                         skjema.orgnr,
                         juridiskEnhetOrgnr,
@@ -595,7 +595,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             test("ny periode uten treff i AAREG overskriver et tidligere treff") {
                 val skjema = utkast(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true)
                 skjema.metadata = skjema.utsendtArbeidstakerMetadataOrThrow().medErStatsansatt(true)
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns false
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns false
 
                 lagrePeriode(skjema)
 
@@ -604,7 +604,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
 
             test("arbeidstakers del hos statlig arbeidsgiver lagrer AAREG-treffet") {
                 val skjema = utkast(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true)
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns true
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
 
                 lagrePeriode(skjema)
 
@@ -620,14 +620,14 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             ).forEach { (skjemadel, erStatligArbeidsgiver) ->
                 test("$skjemadel med statlig arbeidsgiver=$erStatligArbeidsgiver lagrer AAREG-treffet uten å sette statsansatt") {
                     val skjema = utkast(skjemadel, erStatligArbeidsgiver = erStatligArbeidsgiver)
-                    every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns false
+                    every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns false
 
                     lagrePeriode(skjema)
 
                     skjema.utsendtArbeidstakerMetadataOrThrow().harArbeidsforholdIAareg shouldBe false
                     skjema.utsendtArbeidstakerMetadataOrThrow().erStatsansatt shouldBe null
                     verify(exactly = 1) {
-                        mockAaregService.harOrdinaertArbeidsforhold(
+                        mockAaregService.harArbeidsforhold(
                             skjema.fnr,
                             skjema.orgnr,
                             juridiskEnhetOrgnr,
@@ -650,7 +650,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                         virksomheterSomUtbetalerLonnOgNaturalytelser = lonn.virksomheterSomUtbetalerLonnOgNaturalytelser,
                     ),
                 )
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns false
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns false
 
                 lagrePeriode(skjema)
 
@@ -668,7 +668,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                     arbeidssituasjon = arbeidssituasjonDtoMedDefaultVerdier(),
                     skatteforholdOgInntekt = skatteforholdOgInntektDtoMedDefaultVerdier(),
                 )
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns true
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
 
                 lagrePeriode(skjema)
 
@@ -689,7 +689,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                     arbeidsstedIUtlandet = arbeidsstedIUtlandetDtoMedDefaultVerdier(),
                 )
                 skjema.data = data
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns true
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
 
                 lagrePeriode(skjema)
 
@@ -698,7 +698,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
 
             test("feil fra AAREG gjør at lagringen feiler") {
                 val skjema = utkast(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true)
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } throws
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } throws
                     IllegalStateException("AAREG nede")
 
                 shouldThrow<IllegalStateException> { lagrePeriode(skjema) }
@@ -714,21 +714,21 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                 every { mockSubjectHandler.getUserID() } returns skjema.fnr
                 every { mockSkjemaRepository.findById(skjema.id!!) } returns Optional.of(skjema)
 
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns false
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns false
 
                 val resultat = service.sjekkArbeidsforholdIAareg(skjema.id!!, periode.utsendelsePeriode)
 
                 resultat.harArbeidsforhold shouldBe false
                 skjema.utsendtArbeidstakerMetadataOrThrow().harArbeidsforholdIAareg shouldBe null
                 verify(exactly = 0) { mockSkjemaRepository.save(skjema) }
-                verify(exactly = 1) { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+                verify(exactly = 1) { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) }
             }
 
             test("svarer med treffet for perioden og lagrer ingenting") {
                 val skjema = utkast(Skjemadel.ARBEIDSGIVERS_DEL, erStatligArbeidsgiver = false)
                 every { mockSubjectHandler.getUserID() } returns skjema.fnr
                 every { mockSkjemaRepository.findById(skjema.id!!) } returns Optional.of(skjema)
-                every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns false
+                every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns false
 
                 val resultat = service.sjekkArbeidsforholdIAareg(skjema.id!!, periode.utsendelsePeriode)
 
@@ -736,7 +736,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                 skjema.utsendtArbeidstakerMetadataOrThrow().harArbeidsforholdIAareg shouldBe null
                 verify(exactly = 0) { mockSkjemaRepository.save(skjema) }
                 verify(exactly = 1) {
-                    mockAaregService.harOrdinaertArbeidsforhold(
+                    mockAaregService.harArbeidsforhold(
                         skjema.fnr,
                         skjema.orgnr,
                         juridiskEnhetOrgnr,
@@ -753,7 +753,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                 shouldThrow<AccessDeniedException> {
                     service.sjekkArbeidsforholdIAareg(skjema.id!!, periode.utsendelsePeriode)
                 }
-                verify(exactly = 0) { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+                verify(exactly = 0) { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) }
             }
         }
 
@@ -800,7 +800,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
 
             skjema.status shouldBe SkjemaStatus.SENDT
             skjema.utsendtArbeidstakerMetadataOrThrow().erStatsansatt shouldBe true
-            verify(exactly = 0) { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+            verify(exactly = 0) { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) }
         }
 
         test("arbeidstakers del forhåndsutfylt med periode fra motparten slår opp i AAREG ved opprettelse") {
@@ -827,7 +827,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                 erNorskregistrertUtenlandskForetak = false,
                 antallAnsatte = 50
             )
-            every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns true
+            every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
 
             service.opprettUtsendtArbeidstakerSoknad(
                 opprettUtsendtArbeidstakerSoknadRequestMedDefaultVerdier(
@@ -839,7 +839,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             lagret.captured.prefyltFraSkjemaId shouldBe kildeId
             lagret.captured.utsendtArbeidstakerMetadataOrThrow().erStatsansatt shouldBe true
             verify(exactly = 1) {
-                mockAaregService.harOrdinaertArbeidsforhold(
+                mockAaregService.harArbeidsforhold(
                     korrektSyntetiskFnr,
                     testArbeidsgiver.orgnr,
                     juridiskEnhetOrgnr,
@@ -860,7 +860,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
 
             resultat.utkastReinitialisert shouldBe true
             resultat.metadata.erStatsansatt shouldBe null
-            verify(exactly = 0) { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+            verify(exactly = 0) { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) }
         }
     }
 
@@ -941,7 +941,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             every { mockSkjemaRepository.findById(skjemaId) } returns Optional.of(skjema)
             every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(kilde)
             every { mockSkjemaRepository.save(any()) } answers { firstArg() }
-            every { mockAaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns true
+            every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
 
             val resultat = service.hentSkjema(skjemaId, "2")
 

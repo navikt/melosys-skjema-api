@@ -14,32 +14,40 @@ class AaregService(
 ) {
 
     /**
-     * Om arbeidstakeren har et ordinært arbeidsforhold hos arbeidsgiveren som er, eller har vært, aktivt
-     * gjennom hele [periode]. Arbeidsforholdet matcher når arbeidsgiveren er [orgnr] (oppgitt i søknaden)
+     * Om arbeidstakeren har et ordinært, maritimt eller frilanserarbeidsforhold hos arbeidsgiveren som er, eller
+     * har vært, aktivt gjennom hele [periode]. Arbeidsforholdet matcher når arbeidsgiveren er [orgnr] (oppgitt i søknaden)
      * eller når opplysningspliktig er [juridiskEnhetOrgnr]. Et arbeidsforhold uten sluttdato er aktivt.
      */
-    fun harOrdinaertArbeidsforhold(fnr: String, orgnr: String, juridiskEnhetOrgnr: String, periode: PeriodeDto): Boolean {
-        val arbeidsforhold = aaregClient.hentOrdinaereArbeidsforhold(fnr)
-        val harTreff = arbeidsforhold.any {
-            it.type?.kode == ARBEIDSFORHOLDTYPE_ORDINAERT && it.gjelder(orgnr, juridiskEnhetOrgnr) && it.dekker(periode)
+    fun harArbeidsforhold(fnr: String, orgnr: String, juridiskEnhetOrgnr: String, periode: PeriodeDto): Boolean {
+        val arbeidsforhold = aaregClient.hentArbeidsforhold(fnr)
+        val treff = arbeidsforhold.filter {
+            it.erAnsettelse() && it.gjelder(orgnr, juridiskEnhetOrgnr) && it.dekker(periode)
         }
-        log.info { "AAREG: ${arbeidsforhold.size} ordinære arbeidsforhold, treff hos arbeidsgiver i perioden: $harTreff" }
-        return harTreff
+        log.info {
+            "AAREG: ${arbeidsforhold.size} arbeidsforhold (${arbeidsforhold.typer()}), " +
+                "treff hos arbeidsgiver i perioden: ${treff.isNotEmpty()} (${treff.typer()})"
+        }
+        return treff.isNotEmpty()
     }
 
     /**
-     * Organisasjonsnummeret til opplysningspliktig (juridisk enhet) for hvert ordinære arbeidsforhold som er
-     * aktivt i dag, uten duplikater. Arbeidsforhold der opplysningspliktig er en person, er ikke med.
+     * Organisasjonsnummeret til opplysningspliktig (juridisk enhet) for hvert ordinære, maritime eller
+     * frilanserarbeidsforhold som er aktivt i dag, uten duplikater. Arbeidsforhold der opplysningspliktig er en person,
+     * er ikke med.
      */
     fun hentOpplysningspliktigeForAktiveArbeidsforhold(fnr: String): List<String> {
         val iDag = LocalDate.now().let { PeriodeDto(it, it) }
-        val orgnumre = aaregClient.hentOrdinaereArbeidsforhold(fnr)
-            .filter { it.type?.kode == ARBEIDSFORHOLDTYPE_ORDINAERT && it.dekker(iDag) }
+        val orgnumre = aaregClient.hentArbeidsforhold(fnr)
+            .filter { it.erAnsettelse() && it.dekker(iDag) }
             .mapNotNull { it.opplysningspliktig?.organisasjonsnummer() }
             .distinct()
-        log.info { "AAREG: ${orgnumre.size} opplysningspliktige med aktive ordinære arbeidsforhold" }
+        log.info { "AAREG: ${orgnumre.size} opplysningspliktige med aktive arbeidsforhold" }
         return orgnumre
     }
+
+    private fun Arbeidsforhold.erAnsettelse(): Boolean = type?.kode in ANSATTE_ARBEIDSFORHOLDTYPER
+
+    private fun List<Arbeidsforhold>.typer(): Map<String?, Int> = groupingBy { it.type?.kode }.eachCount()
 
     private fun Arbeidsforhold.gjelder(orgnr: String, juridiskEnhetOrgnr: String): Boolean =
         arbeidssted?.organisasjonsnummer() == orgnr || opplysningspliktig?.organisasjonsnummer() == juridiskEnhetOrgnr

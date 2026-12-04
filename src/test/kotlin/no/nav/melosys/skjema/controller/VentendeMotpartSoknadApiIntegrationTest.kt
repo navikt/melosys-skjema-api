@@ -61,7 +61,7 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
     @BeforeEach
     fun setUp() {
         skjemaRepository.deleteAll()
-        every { aaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns true
+        every { aaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
     }
 
     @Test

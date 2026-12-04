@@ -139,7 +139,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
         clearMocks(aaregService)
         skjemaRepository.deleteAll()
 
-        every { aaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns true
+        every { aaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
 
         every { altinnService.harBrukerTilgang(any()) } returns true
         every { altinnService.hentBrukersTilganger() } returns emptyList()
@@ -1036,7 +1036,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
                 .expectStatus().isOk
 
             skjemaRepository.findByIdOrNull(skjema.id!!)!!.status shouldBe SkjemaStatus.SENDT
-            verify(exactly = 0) { aaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+            verify(exactly = 0) { aaregService.harArbeidsforhold(any(), any(), any(), any()) }
         } finally {
             fakeUnleash.enableAll()
         }
@@ -1049,7 +1049,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
         try {
             val skjema = skjemaRepository.save(skjemaMedDefaultVerdier())
             val token = createTokenForUser(skjema.fnr)
-            every { aaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns false
+            every { aaregService.harArbeidsforhold(any(), any(), any(), any()) } returns false
 
             webTestClient.post()
                 .uri("/api/skjema/utsendt-arbeidstaker/${skjema.id}/aareg-sjekk")
@@ -1061,7 +1061,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
                 .expectBody()
                 .jsonPath("$.harArbeidsforhold").isEqualTo(false)
 
-            verify(exactly = 1) { aaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) }
+            verify(exactly = 1) { aaregService.harArbeidsforhold(any(), any(), any(), any()) }
         } finally {
             fakeUnleash.enableAll()
         }
@@ -1249,7 +1249,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
             )
         )
         val periode = PeriodeDto(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))
-        every { aaregService.harOrdinaertArbeidsforhold(any(), any(), any(), any()) } returns false
+        every { aaregService.harArbeidsforhold(any(), any(), any(), any()) } returns false
 
         val token = createTokenForUser(korrektSyntetiskFnr)
 
@@ -1266,7 +1266,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
             .responseBody
 
         respons shouldBe AaregSjekkResponse(harArbeidsforhold = false)
-        verify { aaregService.harOrdinaertArbeidsforhold(korrektSyntetiskFnr, korrektSyntetiskOrgnr, any(), periode) }
+        verify { aaregService.harArbeidsforhold(korrektSyntetiskFnr, korrektSyntetiskOrgnr, any(), periode) }
         skjemaRepository.findByIdOrNull(savedSkjema.id!!)!!.metadata shouldBe savedSkjema.metadata
     }
 
