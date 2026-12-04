@@ -40,7 +40,7 @@ class ArbeidstakerController(
     @Operation(
         summary = "Hent arbeidsgivere fra Aa-registeret",
         description = "Returnerer de juridiske enhetene (opplysningspliktige) der innlogget bruker har et " +
-                "ordinært arbeidsforhold som er aktivt i dag, med navn fra Enhetsregisteret."
+                "ordinært, maritimt eller frilanserarbeidsforhold som er aktivt i dag, med navn fra Enhetsregisteret."
     )
     @ApiResponse(responseCode = "200", description = "Arbeidsgivere, tom liste hvis brukeren ikke har aktive arbeidsforhold")
     @ApiResponse(responseCode = "401", description = "Ikke autentisert")

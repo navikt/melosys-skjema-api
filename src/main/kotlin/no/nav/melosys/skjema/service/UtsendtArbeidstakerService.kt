@@ -379,7 +379,7 @@ class UtsendtArbeidstakerService(
     }
 
     /**
-     * Slår opp i AAREG om arbeidstakeren har et ordinært arbeidsforhold hos arbeidsgiveren i hele
+     * Slår opp i AAREG om arbeidstakeren har et ordinært, maritimt eller frilanserarbeidsforhold hos arbeidsgiveren i hele
      * utsendingsperioden, for alle skjemadeler. Kalles når utsendingsperioden settes, så flaggene
      * gjelder perioden som er lagret. Feil fra AAREG gjør at lagringen feiler.
      *
@@ -392,7 +392,7 @@ class UtsendtArbeidstakerService(
             metadata.skjemadel == Skjemadel.ARBEIDSTAKERS_DEL && metadata.erStatligArbeidsgiver == true
 
         val periode = checkNotNull(skjema.utsendelsePeriode()) { "Skjema ${skjema.id} mangler utsendelsesperiode" }
-        val harArbeidsforhold = aaregService.harOrdinaertArbeidsforhold(
+        val harArbeidsforhold = aaregService.harArbeidsforhold(
             fnr = skjema.fnr,
             orgnr = skjema.orgnr,
             juridiskEnhetOrgnr = metadata.juridiskEnhetOrgnr,
@@ -422,7 +422,7 @@ class UtsendtArbeidstakerService(
         if (skjema.status != SkjemaStatus.UTKAST) {
             throw SkjemaErIkkeRedigerbartException()
         }
-        val harArbeidsforhold = aaregService.harOrdinaertArbeidsforhold(
+        val harArbeidsforhold = aaregService.harArbeidsforhold(
             fnr = skjema.fnr,
             orgnr = skjema.orgnr,
             juridiskEnhetOrgnr = skjema.utsendtArbeidstakerMetadataOrThrow().juridiskEnhetOrgnr,
