@@ -31,17 +31,17 @@ class AaregService(
     }
 
     /**
-     * Organisasjonsnummeret til opplysningspliktig (juridisk enhet) for hvert ordinære, maritime eller
-     * frilanserarbeidsforhold som er aktivt i dag, uten duplikater. Arbeidsforhold der opplysningspliktig er en person,
+     * Organisasjonsnummeret til arbeidsstedet (underenheten) for hvert ordinære, maritime eller
+     * frilanserarbeidsforhold som er aktivt i dag, uten duplikater. Arbeidsforhold der arbeidsstedet er en person,
      * er ikke med.
      */
-    fun hentOpplysningspliktigeForAktiveArbeidsforhold(fnr: String): List<String> {
+    fun hentArbeidsstederForAktiveArbeidsforhold(fnr: String): List<String> {
         val iDag = LocalDate.now().let { PeriodeDto(it, it) }
         val orgnumre = aaregClient.hentArbeidsforhold(fnr)
             .filter { it.erAnsettelse() && it.dekker(iDag) }
-            .mapNotNull { it.opplysningspliktig?.organisasjonsnummer() }
+            .mapNotNull { it.arbeidssted?.organisasjonsnummer() }
             .distinct()
-        log.info { "AAREG: ${orgnumre.size} opplysningspliktige med aktive arbeidsforhold" }
+        log.info { "AAREG: ${orgnumre.size} arbeidssteder med aktive arbeidsforhold" }
         return orgnumre
     }
 
