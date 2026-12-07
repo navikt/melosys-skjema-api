@@ -5,8 +5,12 @@ import no.nav.melosys.skjema.exception.AccessDeniedException
 import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.pdl.PdlService
 import no.nav.melosys.skjema.integrasjon.repr.ReprService
+import no.nav.melosys.skjema.repository.SkjemaRepository
+import no.nav.melosys.skjema.types.common.SkjemaStatus
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.OpprettUtsendtArbeidstakerSoknadRequest
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.Representasjonstype
+import no.nav.melosys.skjema.types.utsendtarbeidstaker.Skjemadel
+import no.nav.melosys.skjema.types.utsendtarbeidstaker.UtsendtArbeidstakerMetadata
 import org.springframework.stereotype.Component
 
 private val log = KotlinLogging.logger { }
@@ -20,7 +24,8 @@ class UtsendtArbeidstakerRepresentasjonValidator(
     private val altinnService: AltinnService,
     private val reprService: ReprService,
     private val pdlService: PdlService,
-    private val eregService: EregService
+    private val eregService: EregService,
+    private val skjemaRepository: SkjemaRepository
 ) {
 
     /**
@@ -56,14 +61,12 @@ class UtsendtArbeidstakerRepresentasjonValidator(
     /**
      * Validerer DEG_SELV scenario:
      * - Innlogget person er arbeidstaker
-     * - Arbeidsgiver finnes
+     * - Arbeidsgiver finnes og er en underenhet
      */
     private fun validerDegSelv(request: OpprettUtsendtArbeidstakerSoknadRequest, innloggetBrukerFnr: String): String {
         log.debug { "Validerer DEG_SELV scenario" }
 
-        if (!eregService.organisasjonsnummerEksisterer(request.arbeidsgiver.orgnr)) {
-            throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer ${request.arbeidsgiver.orgnr} finnes ikke")
-        }
+        validerArbeidsgiver(request, innloggetBrukerFnr)
 
         return pdlService.hentNavn(innloggetBrukerFnr)
     }
@@ -71,7 +74,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
     /**
      * Validerer ARBEIDSGIVER scenario (uten fullmakt):
      * - Innlogget bruker har Altinn-tilgang til arbeidsgiver
-     * - Arbeidsgiver finnes
+     * - Arbeidsgiver finnes og er en underenhet
      * - Arbeidstaker valideres via PDL med etternavn
      *
      * @return Fullt navn på arbeidstaker fra PDL
@@ -83,9 +86,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
             throw AccessDeniedException("Innlogget bruker har ikke Altinn-tilgang til arbeidsgiver ${request.arbeidsgiver.orgnr}")
         }
 
-        if (!eregService.organisasjonsnummerEksisterer(request.arbeidsgiver.orgnr)) {
-            throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer ${request.arbeidsgiver.orgnr} finnes ikke")
-        }
+        validerArbeidsgiver(request)
 
         return validerArbeidstakerViaPdl(request)
     }
@@ -93,7 +94,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
     /**
      * Validerer ARBEIDSGIVER_MED_FULLMAKT scenario:
      * - Innlogget bruker har Altinn-tilgang til arbeidsgiver
-     * - Arbeidsgiver finnes
+     * - Arbeidsgiver finnes og er en underenhet
      * - Innlogget bruker har fullmakt fra arbeidstaker
      */
     private fun validerArbeidsgiverMedFullmakt(request: OpprettUtsendtArbeidstakerSoknadRequest): String {
@@ -103,9 +104,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
             throw AccessDeniedException("Innlogget bruker har ikke Altinn-tilgang til arbeidsgiver ${request.arbeidsgiver.orgnr}")
         }
 
-        if (!eregService.organisasjonsnummerEksisterer(request.arbeidsgiver.orgnr)) {
-            throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer ${request.arbeidsgiver.orgnr} finnes ikke")
-        }
+        validerArbeidsgiver(request)
 
         validerFullmaktFraArbeidstaker(request)
 
@@ -116,7 +115,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
      * Validerer RADGIVER scenario (uten fullmakt):
      * - Rådgiverfirma må oppgis og finnes
      * - Innlogget bruker har Altinn-tilgang til arbeidsgiver
-     * - Arbeidsgiver finnes
+     * - Arbeidsgiver finnes og er en underenhet
      * - Arbeidstaker valideres via PDL med etternavn
      *
      * @return Fullt navn på arbeidstaker fra PDL
@@ -130,9 +129,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
             throw AccessDeniedException("Innlogget bruker har ikke Altinn-tilgang til arbeidsgiver ${request.arbeidsgiver.orgnr}")
         }
 
-        if (!eregService.organisasjonsnummerEksisterer(request.arbeidsgiver.orgnr)) {
-            throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer ${request.arbeidsgiver.orgnr} finnes ikke")
-        }
+        validerArbeidsgiver(request)
 
         return validerArbeidstakerViaPdl(request)
     }
@@ -141,7 +138,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
      * Validerer RADGIVER_MED_FULLMAKT scenario:
      * - Rådgiverfirma må oppgis og finnes
      * - Innlogget bruker har Altinn-tilgang til arbeidsgiver
-     * - Arbeidsgiver finnes
+     * - Arbeidsgiver finnes og er en underenhet
      * - Innlogget bruker har fullmakt fra arbeidstaker
      */
     private fun validerRadgiverMedFullmakt(request: OpprettUtsendtArbeidstakerSoknadRequest): String {
@@ -153,9 +150,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
             throw AccessDeniedException("Innlogget bruker har ikke Altinn-tilgang til arbeidsgiver ${request.arbeidsgiver.orgnr}")
         }
 
-        if (!eregService.organisasjonsnummerEksisterer(request.arbeidsgiver.orgnr)) {
-            throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer ${request.arbeidsgiver.orgnr} finnes ikke")
-        }
+        validerArbeidsgiver(request)
 
         validerFullmaktFraArbeidstaker(request)
 
@@ -165,18 +160,44 @@ class UtsendtArbeidstakerRepresentasjonValidator(
     /**
      * Validerer ANNEN_PERSON scenario:
      * - Innlogget bruker må ha fullmakt fra arbeidstaker
-     * - Arbeidsgiver finnes
+     * - Arbeidsgiver finnes og er en underenhet
      */
     private fun validerAnnenPerson(request: OpprettUtsendtArbeidstakerSoknadRequest): String {
         log.debug { "Validerer ANNEN_PERSON scenario" }
 
         validerFullmaktFraArbeidstaker(request)
 
-        if (!eregService.organisasjonsnummerEksisterer(request.arbeidsgiver.orgnr)) {
-            throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer ${request.arbeidsgiver.orgnr} finnes ikke")
-        }
+        validerArbeidsgiver(request)
 
         return pdlService.hentNavn(request.arbeidstaker.fnr)
+    }
+
+    /**
+     * Arbeidsgiveren må finnes og være en underenhet, fordi arbeidstakeren er ansatt i underenheten.
+     * Unntaket er når arbeidstaker fyller ut sin del fra sin egen innsendte arbeidsgiver-del, og
+     * arbeidsgiver-delen ble registrert på en juridisk enhet før valget ble begrenset til underenheter.
+     */
+    private fun validerArbeidsgiver(request: OpprettUtsendtArbeidstakerSoknadRequest, innloggetBrukerFnr: String? = null) {
+        val orgnr = request.arbeidsgiver.orgnr
+
+        if (!eregService.organisasjonsnummerEksisterer(orgnr)) {
+            throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer $orgnr finnes ikke")
+        }
+
+        if (!eregService.erUnderenhet(orgnr) && !erFraEgenInnsendtArbeidsgiversDel(request, innloggetBrukerFnr)) {
+            throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer $orgnr må være en underenhet")
+        }
+    }
+
+    private fun erFraEgenInnsendtArbeidsgiversDel(request: OpprettUtsendtArbeidstakerSoknadRequest, innloggetBrukerFnr: String?): Boolean {
+        val kildeId = request.prefyllFraSkjemaId ?: return false
+        if (innloggetBrukerFnr == null) return false
+
+        val kilde = skjemaRepository.findById(kildeId).orElse(null) ?: return false
+        return kilde.fnr == innloggetBrukerFnr
+            && kilde.status == SkjemaStatus.SENDT
+            && (kilde.metadata as? UtsendtArbeidstakerMetadata)?.skjemadel == Skjemadel.ARBEIDSGIVERS_DEL
+            && kilde.orgnr == request.arbeidsgiver.orgnr
     }
 
     private fun validerRadgiverfirma(request: OpprettUtsendtArbeidstakerSoknadRequest) {

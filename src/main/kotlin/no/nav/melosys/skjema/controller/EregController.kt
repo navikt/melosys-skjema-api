@@ -55,6 +55,21 @@ class EregController(
         ResponseEntity.ok(organisasjon)
     }
 
+    /**
+     * Henter underenhetene til en juridisk enhet eller et organisasjonsledd fra Enhetsregisteret.
+     * Inkluderer rate limiting (se RateLimitConfig for grenser).
+     *
+     * @param orgnummer 9-sifret organisasjonsnummer
+     * @return Underenhetene sortert på navn. Tom liste når organisasjonen selv er en underenhet.
+     * @throws RateLimitExceededException hvis brukeren har overskredet rate limit
+     */
+    @GetMapping("/organisasjon/{orgnummer}/underenheter")
+    fun hentUnderenheter(
+        @PathVariable orgnummer: String
+    ): ResponseEntity<List<SimpleOrganisasjonDto>> = withRateLimit {
+        ResponseEntity.ok(eregService.hentUnderenheter(orgnummer))
+    }
+
     private fun <T> withRateLimit(
         block: () -> T
     ): T {

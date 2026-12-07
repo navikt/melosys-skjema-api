@@ -100,6 +100,7 @@ class UtsendtArbeidstakerKoblingPdfReproIntegrationTest : ApiTestBase() {
         every { altinnService.harBrukerTilgang(any()) } returns true
         every { reprService.harSkriverettigheterForMedlemskap(any()) } returns true
         every { eregService.organisasjonsnummerEksisterer(any()) } returns true
+        every { eregService.erUnderenhet(any()) } returns true
         every { notificationService.sendNotificationToArbeidsgiver(any(), any(), any(), any()) } returns "beskjed-id"
         every { pdlClient.hentPerson(any()) } returns PdlPerson(
             navn = listOf(PdlNavn("Våken", null, "Elefant")),

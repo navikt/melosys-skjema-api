@@ -33,7 +33,9 @@ data class JuridiskEnhet(
     override val navn: Navn? = null,
     override val type: String,
     val organisasjonDetaljer: OrganisasjonDetaljer? = null,
-    val juridiskEnhetDetaljer: JuridiskEnhetDetaljer? = null
+    val juridiskEnhetDetaljer: JuridiskEnhetDetaljer? = null,
+    val driverVirksomheter: List<DriverVirksomhet>? = null,
+    val bestaarAvOrganisasjonsledd: List<BestaarAvOrganisasjonsledd>? = null
 ) : Organisasjon()
 
 /**
@@ -60,7 +62,8 @@ data class Organisasjonsledd(
     val organisasjonsleddDetaljer: OrganisasjonsleddDetaljer? = null,
     val driverVirksomheter: List<DriverVirksomhet>? = null,
     val inngaarIJuridiskEnheter: List<InngaarIJuridiskEnhet>? = null,
-    val organisasjonsleddOver: List<BestaarAvOrganisasjonsledd>? = null
+    val organisasjonsleddOver: List<BestaarAvOrganisasjonsledd>? = null,
+    val organisasjonsleddUnder: List<BestaarAvOrganisasjonsledd>? = null
 ) : Organisasjon()
 
 /**

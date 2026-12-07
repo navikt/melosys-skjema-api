@@ -116,6 +116,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
         every { mockEregService.hentOrganisasjonMedJuridiskEnhet(any()) } returns OrganisasjonMedJuridiskEnhetDto(
             organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(),
             juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777", navn = "Juridisk Enhet AS"),
+            erUnderenhet = true,
             erStatligArbeidsgiver = false,
             erNorskregistrertUtenlandskForetak = false,
             antallAnsatte = 50
@@ -823,6 +824,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             every { mockEregService.hentOrganisasjonMedJuridiskEnhet(any()) } returns OrganisasjonMedJuridiskEnhetDto(
                 organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(),
                 juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = juridiskEnhetOrgnr),
+                erUnderenhet = true,
                 erStatligArbeidsgiver = true,
                 erNorskregistrertUtenlandskForetak = false,
                 antallAnsatte = 50
@@ -890,6 +892,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                 OrganisasjonMedJuridiskEnhetDto(
                     organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(navn = "Nytt navn"),
                     juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777"),
+                    erUnderenhet = true,
                     erStatligArbeidsgiver = true,
                     erNorskregistrertUtenlandskForetak = true,
                     antallAnsatte = 7

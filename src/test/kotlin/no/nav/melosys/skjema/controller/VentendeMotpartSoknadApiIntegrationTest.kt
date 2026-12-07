@@ -102,9 +102,11 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
     @DisplayName("opprettetVia fra opprett-requesten persisteres på skjemaet")
     fun `opprettetVia persisteres ved opprettelse`() {
         every { eregService.organisasjonsnummerEksisterer(korrektSyntetiskOrgnr) } returns true
+        every { eregService.erUnderenhet(korrektSyntetiskOrgnr) } returns true
         every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns OrganisasjonMedJuridiskEnhetDto(
             organisasjon = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
             juridiskEnhet = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
+            erUnderenhet = true,
             erStatligArbeidsgiver = false,
             erNorskregistrertUtenlandskForetak = false,
             antallAnsatte = 50
@@ -290,9 +292,11 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
 
     private fun mockOpprettAvhengigheter() {
         every { eregService.organisasjonsnummerEksisterer(korrektSyntetiskOrgnr) } returns true
+        every { eregService.erUnderenhet(korrektSyntetiskOrgnr) } returns true
         every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns OrganisasjonMedJuridiskEnhetDto(
             organisasjon = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
             juridiskEnhet = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
+            erUnderenhet = true,
             erStatligArbeidsgiver = false,
             erNorskregistrertUtenlandskForetak = false,
             antallAnsatte = 50
@@ -304,9 +308,11 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
     @DisplayName("Uten opprettetVia i requesten lagres ORDINAER")
     fun `opprettetVia er ordinaer ved vanlig opprettelse`() {
         every { eregService.organisasjonsnummerEksisterer(korrektSyntetiskOrgnr) } returns true
+        every { eregService.erUnderenhet(korrektSyntetiskOrgnr) } returns true
         every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns OrganisasjonMedJuridiskEnhetDto(
             organisasjon = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
             juridiskEnhet = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
+            erUnderenhet = true,
             erStatligArbeidsgiver = false,
             erNorskregistrertUtenlandskForetak = false,
             antallAnsatte = 50
