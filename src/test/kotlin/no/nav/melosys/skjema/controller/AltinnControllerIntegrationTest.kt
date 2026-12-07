@@ -1,7 +1,7 @@
 package no.nav.melosys.skjema.controller
 
 import com.ninjasquad.springmockk.MockkBean
-import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.mockk.clearMocks
@@ -36,31 +36,30 @@ class AltinnControllerIntegrationTest : ApiTestBase() {
     private lateinit var arbeidsgiverAltinnTilgangerClient: ArbeidsgiverAltinnTilgangerClient
     
     @Test
-    fun `GET hentTilganger skal returnere liste over organisasjoner`() {
+    fun `GET hentTilganger skal returnere underenhetene brukeren kan velge som arbeidsgiver`() {
         clearMocks(arbeidsgiverAltinnTilgangerClient)
 
+        val juridiskEnhetOrgnr = "111111111"
         val orgnr1 = "123456789"
         val orgnr2 = "987654321"
-        
-        // Mock Consumer response
+
         val altinnTilgangerResponse = altinnTilgangerResponseMedDefaultVerdier().copy(
             hierarki = listOf(
                 AltinnTilgang(
-                    orgnr = orgnr1,
+                    orgnr = juridiskEnhetOrgnr,
                     navn = "Test Bedrift AS",
-                    organisasjonsform = "AS"
-                ),
-                AltinnTilgang(
-                    orgnr = orgnr2,
-                    navn = "Annen Bedrift AS",
-                    organisasjonsform = "AS"
+                    organisasjonsform = "AS",
+                    underenheter = listOf(
+                        AltinnTilgang(orgnr = orgnr1, navn = "Test Bedrift AS avd. Oslo", organisasjonsform = "BEDR"),
+                        AltinnTilgang(orgnr = orgnr2, navn = "Test Bedrift AS avd. Bergen", organisasjonsform = "BEDR")
+                    )
                 )
             ),
             tilgangTilOrgNr = mapOf(
-                "test-ressurs" to setOf(orgnr1, orgnr2)
+                "test-ressurs" to setOf(juridiskEnhetOrgnr, orgnr1, orgnr2)
             )
         )
-        
+
         every { arbeidsgiverAltinnTilgangerClient.hentTilganger() } returns altinnTilgangerResponse
         
         val accessToken = mockOAuth2Server.getToken(
@@ -77,7 +76,8 @@ class AltinnControllerIntegrationTest : ApiTestBase() {
             .expectBody<List<OrganisasjonDto>>()
             .consumeWith { response ->
                 response.responseBody.shouldNotBeNull()
-                response.responseBody!!.map { it.orgnr }.shouldContainAll(orgnr1, orgnr2)
+                response.responseBody!!.map { it.orgnr } shouldContainExactly listOf(orgnr1, orgnr2)
+                response.responseBody!!.map { it.overordnetEnhet?.orgnr }.distinct() shouldContainExactly listOf(juridiskEnhetOrgnr)
             }
     }
     

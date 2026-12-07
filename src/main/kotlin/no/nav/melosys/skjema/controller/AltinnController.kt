@@ -23,7 +23,7 @@ class AltinnController(
     fun hentTilganger(): ResponseEntity<List<OrganisasjonDto>> {
         log.info { "Henter tilganger for innlogget bruker" }
 
-        val tilganger = altinnService.hentBrukersTilganger()
+        val tilganger = altinnService.hentVelgbareArbeidsgivere()
 
         return ResponseEntity.ok(tilganger)
     }
