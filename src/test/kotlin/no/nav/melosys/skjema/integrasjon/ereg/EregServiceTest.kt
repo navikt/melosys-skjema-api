@@ -8,16 +8,17 @@ import no.nav.melosys.skjema.integrasjon.ereg.dto.Ansatte
 import no.nav.melosys.skjema.integrasjon.ereg.dto.BestaarAvOrganisasjonsledd
 import no.nav.melosys.skjema.integrasjon.ereg.dto.Bruksperiode
 import no.nav.melosys.skjema.integrasjon.ereg.dto.DriverVirksomhet
-import no.nav.melosys.skjema.integrasjon.ereg.dto.Navn
 import no.nav.melosys.skjema.integrasjon.ereg.dto.Gyldighetsperiode
 import no.nav.melosys.skjema.integrasjon.ereg.dto.JuridiskEnhetDetaljer
+import no.nav.melosys.skjema.integrasjon.ereg.dto.Navn
 import no.nav.melosys.skjema.integrasjon.ereg.dto.OrganisasjonDetaljer
 import no.nav.melosys.skjema.integrasjon.ereg.dto.toSimpleOrganisasjonDto
 import no.nav.melosys.skjema.integrasjon.ereg.exception.OrganisasjonEksistererIkkeException
 import no.nav.melosys.skjema.juridiskEnhetMedDefaultVerdier
+import no.nav.melosys.skjema.korrektSyntetiskOrgnr
 import no.nav.melosys.skjema.organisasjonsleddMedDefaultVerdier
-import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
+import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import no.nav.melosys.skjema.virksomhetMedDefaultVerdier
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -229,9 +230,9 @@ class EregServiceTest {
 
     @Test
     fun `hentUnderenheter returnerer tom liste for en underenhet`() {
-        every { eregClient.hentOrganisasjon(no.nav.melosys.skjema.korrektSyntetiskOrgnr, inkluderHierarki = true) } returns virksomhetMedDefaultVerdier()
+        every { eregClient.hentOrganisasjon(korrektSyntetiskOrgnr, inkluderHierarki = true) } returns virksomhetMedDefaultVerdier()
 
-        assertThat(eregService.hentUnderenheter(no.nav.melosys.skjema.korrektSyntetiskOrgnr)).isEmpty()
+        assertThat(eregService.hentUnderenheter(korrektSyntetiskOrgnr)).isEmpty()
     }
 
     @Test
