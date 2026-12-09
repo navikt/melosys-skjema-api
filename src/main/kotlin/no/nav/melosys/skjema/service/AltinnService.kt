@@ -37,7 +37,7 @@ class AltinnService(
      * Henter underenhetene brukeren har tilgang til i Altinn. Det er bare underenheter som kan
      * velges som arbeidsgiver, fordi arbeidstakeren er ansatt i underenheten.
      */
-    fun hentVelgbareArbeidsgivere(): List<OrganisasjonDto> =
+    fun hentTilgangerTilUnderenheter(): List<OrganisasjonDto> =
         hentBrukersTilganger().filter { it.organisasjonsform in UNDERENHET_ORGANISASJONSFORMER }
 
     fun harBrukerTilgang(orgnr: String): Boolean {

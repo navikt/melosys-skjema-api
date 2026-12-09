@@ -158,7 +158,7 @@ class AltinnServiceTest : FunSpec({
         result[0].overordnetEnhet shouldBe SimpleOrganisasjonDto(orgnr = "111111111", navn = "Hovedorg")
     }
 
-    context("hentVelgbareArbeidsgivere") {
+    context("hentTilgangerTilUnderenheter") {
         val response = AltinnTilgangerResponse(
             isError = false,
             hierarki = listOf(
@@ -196,7 +196,7 @@ class AltinnServiceTest : FunSpec({
         test("skal bare returnere underenheter brukeren har tilgang til, med enheten rett over") {
             every { mockClient.hentTilganger(null) } returns response
 
-            service.hentVelgbareArbeidsgivere().map { it.orgnr to it.overordnetEnhet?.orgnr } shouldBe listOf(
+            service.hentTilgangerTilUnderenheter().map { it.orgnr to it.overordnetEnhet?.orgnr } shouldBe listOf(
                 "333333333" to "222222222",
                 "555555555" to "444444444"
             )

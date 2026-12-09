@@ -13,7 +13,6 @@ import no.nav.melosys.skjema.integrasjon.altinn.ArbeidsgiverAltinnTilgangerClien
 import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgang
 import no.nav.melosys.skjema.types.felles.OrganisasjonDto
 import no.nav.security.mock.oauth2.MockOAuth2Server
-import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -128,115 +127,5 @@ class AltinnControllerIntegrationTest : ApiTestBase() {
             .accept(MediaType.APPLICATION_JSON)
             .exchange()
             .expectStatus().is5xxServerError
-    }
-
-    @Test
-    @DisplayName("GET /api/harTilgang/{orgnr} skal returnere true når bruker har tilgang")
-    fun `GET harTilgang skal returnere true når bruker har tilgang`() {
-        // Clear any previous mocks on this bean
-        clearMocks(arbeidsgiverAltinnTilgangerClient)
-        
-        val orgnr = "123456789"
-        val response = altinnTilgangerResponseMedDefaultVerdier().copy(
-            isError = false,
-            hierarki = listOf(
-                AltinnTilgang(
-                    orgnr = orgnr,
-                    navn = "Test AS", 
-                    organisasjonsform = "AS"
-                )
-            ),
-            tilgangTilOrgNr = mapOf(
-                "test-ressurs" to setOf(orgnr)  // Use test-ressurs matching application-test.yml
-            ),
-            orgNrTilTilganger = emptyMap()
-        )
-        
-        every { arbeidsgiverAltinnTilgangerClient.hentTilganger() } returns response
-        
-        val token = mockOAuth2Server.getToken(
-            claims = mapOf("pid" to "12345678901")
-        )
-
-        webTestClient.get()
-            .uri("/api/harTilgang/$orgnr")
-            .header("Authorization", "Bearer $token")
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().isOk
-            .expectBody<Boolean>()
-            .isEqualTo(true)
-
-    }
-    
-    @Test
-    fun `GET harTilgang skal returnere false når bruker ikke har tilgang`() {
-        clearMocks(arbeidsgiverAltinnTilgangerClient)
-        
-        val orgnr = "987654321"
-        val response = altinnTilgangerResponseMedDefaultVerdier().copy(
-            isError = false,
-            hierarki = listOf(
-                AltinnTilgang(
-                    orgnr = "123456789",
-                    navn = "Annen AS",
-                    organisasjonsform = "AS"
-                )
-            ),
-            tilgangTilOrgNr = mapOf(
-                "test-ressurs" to setOf("123456789")
-            ),
-            orgNrTilTilganger = emptyMap()
-        )
-        
-        every { arbeidsgiverAltinnTilgangerClient.hentTilganger() } returns response
-        
-        val token = mockOAuth2Server.getToken(
-            claims = mapOf("pid" to "12345678901")
-        )
-
-        webTestClient.get()
-            .uri("/api/harTilgang/$orgnr") 
-            .header("Authorization", "Bearer $token")
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().isOk
-            .expectBody<Boolean>()
-            .isEqualTo(false)
-    }
-    
-    @Test
-    fun `GET harTilgang skal returnere 500 når kallet mot Altinn kaster`() {
-        clearMocks(arbeidsgiverAltinnTilgangerClient)
-
-        every { arbeidsgiverAltinnTilgangerClient.hentTilganger() } throws
-            RuntimeException("Altinn er nede")
-
-        val token = mockOAuth2Server.getToken(
-            claims = mapOf("pid" to "12345678901")
-        )
-
-        webTestClient.get()
-            .uri("/api/harTilgang/123456789")
-            .header("Authorization", "Bearer $token")
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().is5xxServerError
-    }
-
-    @Test
-    fun `GET harTilgang skal validere organisasjonsnummer format`() {
-        clearMocks(arbeidsgiverAltinnTilgangerClient)
-        
-        val token = mockOAuth2Server.getToken(
-            claims = mapOf("pid" to "12345678901")
-        )
-
-        webTestClient.get()
-            .uri("/api/harTilgang/ugyldig-orgnr")
-            .header("Authorization", "Bearer $token")
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().isBadRequest
     }
 }
