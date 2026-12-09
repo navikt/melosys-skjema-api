@@ -1,16 +1,13 @@
 package no.nav.melosys.skjema.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import no.nav.melosys.skjema.entity.Skjema
 import no.nav.melosys.skjema.exception.AccessDeniedException
 import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.pdl.PdlService
 import no.nav.melosys.skjema.integrasjon.repr.ReprService
-import no.nav.melosys.skjema.repository.SkjemaRepository
-import no.nav.melosys.skjema.types.common.SkjemaStatus
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.OpprettUtsendtArbeidstakerSoknadRequest
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.Representasjonstype
-import no.nav.melosys.skjema.types.utsendtarbeidstaker.Skjemadel
-import no.nav.melosys.skjema.types.utsendtarbeidstaker.UtsendtArbeidstakerMetadata
 import org.springframework.stereotype.Component
 
 private val log = KotlinLogging.logger { }
@@ -24,8 +21,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
     private val altinnService: AltinnService,
     private val reprService: ReprService,
     private val pdlService: PdlService,
-    private val eregService: EregService,
-    private val skjemaRepository: SkjemaRepository
+    private val eregService: EregService
 ) {
 
     /**
@@ -36,17 +32,20 @@ class UtsendtArbeidstakerRepresentasjonValidator(
      *
      * @param request Forespørsel om å opprette søknad
      * @param innloggetBrukerFnr Fnr til innlogget bruker (brukes for DEG_SELV der bruker er arbeidstaker)
+     * @param prefyllKilde Innlogget brukers egen innsendte arbeidsgiver-del på samme arbeidsgiver, når søknaden
+     *   opprettes fra den
      * @return Fullt navn på arbeidstaker fra PDL
      * @throws IllegalArgumentException hvis validering eller PDL-oppslag feiler
      */
     fun validerOpprettelse(
         request: OpprettUtsendtArbeidstakerSoknadRequest,
         innloggetBrukerFnr: String,
+        prefyllKilde: Skjema? = null,
     ): String {
         log.info { "Validerer opprettelse av søknad for representasjonstype: ${request.representasjonstype}" }
 
         val arbeidstakerNavn = when (request.representasjonstype) {
-            Representasjonstype.DEG_SELV -> validerDegSelv(request, innloggetBrukerFnr)
+            Representasjonstype.DEG_SELV -> validerDegSelv(request, innloggetBrukerFnr, prefyllKilde)
             Representasjonstype.ARBEIDSGIVER -> validerArbeidsgiverUtenFullmakt(request)
             Representasjonstype.ARBEIDSGIVER_MED_FULLMAKT -> validerArbeidsgiverMedFullmakt(request)
             Representasjonstype.RADGIVER -> validerRadgiverUtenFullmakt(request)
@@ -63,10 +62,16 @@ class UtsendtArbeidstakerRepresentasjonValidator(
      * - Innlogget person er arbeidstaker
      * - Arbeidsgiver finnes og er en underenhet
      */
-    private fun validerDegSelv(request: OpprettUtsendtArbeidstakerSoknadRequest, innloggetBrukerFnr: String): String {
+    private fun validerDegSelv(
+        request: OpprettUtsendtArbeidstakerSoknadRequest,
+        innloggetBrukerFnr: String,
+        prefyllKilde: Skjema?
+    ): String {
         log.debug { "Validerer DEG_SELV scenario" }
 
-        validerArbeidsgiver(request, innloggetBrukerFnr)
+        // MIDLERTIDIG MELOSYS-8459: Arbeidsgiver-deler sendt inn før valget ble begrenset til underenheter kan
+        // ligge på en juridisk enhet. Fjernes når ingen ventende arbeidsgiver-deler ligger på noe annet enn en underenhet.
+        validerArbeidsgiver(request, tillatIkkeUnderenhet = prefyllKilde != null)
 
         return pdlService.hentNavn(innloggetBrukerFnr)
     }
@@ -174,30 +179,17 @@ class UtsendtArbeidstakerRepresentasjonValidator(
 
     /**
      * Arbeidsgiveren må finnes og være en underenhet, fordi arbeidstakeren er ansatt i underenheten.
-     * Unntaket er når arbeidstaker fyller ut sin del fra sin egen innsendte arbeidsgiver-del, og
-     * arbeidsgiver-delen ble registrert på en juridisk enhet før valget ble begrenset til underenheter.
      */
-    private fun validerArbeidsgiver(request: OpprettUtsendtArbeidstakerSoknadRequest, innloggetBrukerFnr: String? = null) {
+    private fun validerArbeidsgiver(request: OpprettUtsendtArbeidstakerSoknadRequest, tillatIkkeUnderenhet: Boolean = false) {
         val orgnr = request.arbeidsgiver.orgnr
 
         if (!eregService.organisasjonsnummerEksisterer(orgnr)) {
             throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer $orgnr finnes ikke")
         }
 
-        if (!eregService.erUnderenhet(orgnr) && !erFraEgenInnsendtArbeidsgiversDel(request, innloggetBrukerFnr)) {
+        if (!tillatIkkeUnderenhet && !eregService.erUnderenhet(orgnr)) {
             throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer $orgnr må være en underenhet")
         }
-    }
-
-    private fun erFraEgenInnsendtArbeidsgiversDel(request: OpprettUtsendtArbeidstakerSoknadRequest, innloggetBrukerFnr: String?): Boolean {
-        val kildeId = request.prefyllFraSkjemaId ?: return false
-        if (innloggetBrukerFnr == null) return false
-
-        val kilde = skjemaRepository.findById(kildeId).orElse(null) ?: return false
-        return kilde.fnr == innloggetBrukerFnr
-            && kilde.status == SkjemaStatus.SENDT
-            && (kilde.metadata as? UtsendtArbeidstakerMetadata)?.skjemadel == Skjemadel.ARBEIDSGIVERS_DEL
-            && kilde.orgnr == request.arbeidsgiver.orgnr
     }
 
     private fun validerRadgiverfirma(request: OpprettUtsendtArbeidstakerSoknadRequest) {

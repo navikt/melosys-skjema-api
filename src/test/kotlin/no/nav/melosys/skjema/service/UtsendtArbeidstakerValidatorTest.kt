@@ -13,7 +13,6 @@ import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.pdl.PdlService
 import no.nav.melosys.skjema.integrasjon.pdl.exception.PersonVerifiseringException
 import no.nav.melosys.skjema.integrasjon.repr.ReprService
-import no.nav.melosys.skjema.repository.SkjemaRepository
 import no.nav.melosys.skjema.opprettUtsendtArbeidstakerSoknadRequestMedDefaultVerdier
 import no.nav.melosys.skjema.personDtoMedDefaultVerdier
 import no.nav.melosys.skjema.simpleOrganisasjonDtoMedDefaultVerdier
@@ -22,7 +21,6 @@ import no.nav.melosys.skjema.types.common.SkjemaStatus
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.Representasjonstype
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.Skjemadel
 import no.nav.melosys.skjema.utsendtArbeidstakerMetadataMedDefaultVerdier
-import java.util.Optional
 import java.util.UUID
 
 class UtsendtArbeidstakerValidatorTest : FunSpec({
@@ -31,18 +29,16 @@ class UtsendtArbeidstakerValidatorTest : FunSpec({
     val mockReprService = mockk<ReprService>()
     val mockPdlService = mockk<PdlService>()
     val mockEregService = mockk<EregService>()
-    val mockSkjemaRepository = mockk<SkjemaRepository>()
 
     val validator = UtsendtArbeidstakerRepresentasjonValidator(
         mockAltinnService,
         mockReprService,
         mockPdlService,
-        mockEregService,
-        mockSkjemaRepository
+        mockEregService
     )
 
     beforeTest {
-        clearMocks(mockAltinnService, mockReprService, mockPdlService, mockEregService, mockSkjemaRepository)
+        clearMocks(mockAltinnService, mockReprService, mockPdlService, mockEregService)
         every { mockEregService.erUnderenhet(any()) } returns true
     }
 
@@ -333,19 +329,14 @@ class UtsendtArbeidstakerValidatorTest : FunSpec({
         val juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "123456789", navn = "Juridisk Enhet AS")
         val kildeId = UUID.randomUUID()
 
-        fun arbeidsgiversDel(
-            fnr: String = testArbeidstaker.fnr,
-            orgnr: String = juridiskEnhet.orgnr,
-            status: SkjemaStatus = SkjemaStatus.SENDT,
-            skjemadel: Skjemadel = Skjemadel.ARBEIDSGIVERS_DEL
-        ) = skjemaMedDefaultVerdier(
+        fun arbeidsgiversDel() = skjemaMedDefaultVerdier(
             id = kildeId,
-            fnr = fnr,
-            orgnr = orgnr,
-            status = status,
+            fnr = testArbeidstaker.fnr,
+            orgnr = juridiskEnhet.orgnr,
+            status = SkjemaStatus.SENDT,
             metadata = utsendtArbeidstakerMetadataMedDefaultVerdier(
                 representasjonstype = Representasjonstype.ARBEIDSGIVER,
-                skjemadel = skjemadel
+                skjemadel = Skjemadel.ARBEIDSGIVERS_DEL
             )
         )
 
@@ -384,42 +375,17 @@ class UtsendtArbeidstakerValidatorTest : FunSpec({
             exception.message shouldContain "må være en underenhet"
         }
 
-        test("skal godkjenne juridisk enhet når arbeidstaker fyller ut fra sin egen innsendte arbeidsgiver-del på samme enhet") {
-            every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(arbeidsgiversDel())
-
-            validator.validerOpprettelse(degSelvRequest(prefyllFraSkjemaId = kildeId), testArbeidstaker.fnr) shouldBe "Ola Nordmann"
+        test("skal godkjenne juridisk enhet når arbeidstaker fyller ut fra sin egen innsendte arbeidsgiver-del") {
+            validator.validerOpprettelse(
+                degSelvRequest(prefyllFraSkjemaId = kildeId),
+                testArbeidstaker.fnr,
+                prefyllKilde = arbeidsgiversDel()
+            ) shouldBe "Ola Nordmann"
         }
 
-        test("skal feile når arbeidsgiver-delen gjelder en annen arbeidstaker") {
-            every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(arbeidsgiversDel(fnr = "10987654321"))
-
+        test("skal feile når arbeidstaker oppgir en arbeidsgiver-del som ikke er godkjent som kilde") {
             shouldThrow<IllegalArgumentException> {
-                validator.validerOpprettelse(degSelvRequest(prefyllFraSkjemaId = kildeId), testArbeidstaker.fnr)
-            }.message shouldContain "må være en underenhet"
-        }
-
-        test("skal feile når arbeidsgiver-delen gjelder en annen organisasjon") {
-            every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(arbeidsgiversDel(orgnr = "999999999"))
-
-            shouldThrow<IllegalArgumentException> {
-                validator.validerOpprettelse(degSelvRequest(prefyllFraSkjemaId = kildeId), testArbeidstaker.fnr)
-            }.message shouldContain "må være en underenhet"
-        }
-
-        test("skal feile når arbeidsgiver-delen ikke er sendt inn") {
-            every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(arbeidsgiversDel(status = SkjemaStatus.UTKAST))
-
-            shouldThrow<IllegalArgumentException> {
-                validator.validerOpprettelse(degSelvRequest(prefyllFraSkjemaId = kildeId), testArbeidstaker.fnr)
-            }.message shouldContain "må være en underenhet"
-        }
-
-        test("skal feile når kilden er en arbeidstakers del") {
-            every { mockSkjemaRepository.findById(kildeId) } returns
-                Optional.of(arbeidsgiversDel(skjemadel = Skjemadel.ARBEIDSTAKERS_DEL))
-
-            shouldThrow<IllegalArgumentException> {
-                validator.validerOpprettelse(degSelvRequest(prefyllFraSkjemaId = kildeId), testArbeidstaker.fnr)
+                validator.validerOpprettelse(degSelvRequest(prefyllFraSkjemaId = kildeId), testArbeidstaker.fnr, prefyllKilde = null)
             }.message shouldContain "må være en underenhet"
         }
     }
