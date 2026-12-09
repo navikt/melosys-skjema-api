@@ -103,12 +103,26 @@ class AaregServiceTest : FunSpec({
         ) shouldBe true
     }
 
-    context("hentArbeidsstederForAktiveArbeidsforhold") {
+    test("fremtidige arbeidsforhold må dekke hele utsendingsperioden for å gi treff") {
+        val iDag = LocalDate.now()
+        val fremtidigPeriode = PeriodeDto(iDag.plusMonths(2), iDag.plusMonths(3))
+        every { aaregClient.hentArbeidsforhold(fnr) } returns listOf(arbeidsforhold(fom = iDag.plusMonths(1)))
+
+        aaregService.harArbeidsforhold(fnr, orgnr, juridiskEnhetOrgnr, fremtidigPeriode) shouldBe true
+
+        every { aaregClient.hentArbeidsforhold(fnr) } returns listOf(
+            arbeidsforhold(fom = fremtidigPeriode.fraDato.plusDays(1))
+        )
+
+        aaregService.harArbeidsforhold(fnr, orgnr, juridiskEnhetOrgnr, fremtidigPeriode) shouldBe false
+    }
+
+    context("hentArbeidsstederForAktiveOgFremtidigeArbeidsforhold") {
         val iDag = LocalDate.now()
 
         fun arbeidssteder(vararg arbeidsforhold: Arbeidsforhold): List<String> {
             every { aaregClient.hentArbeidsforhold(fnr) } returns arbeidsforhold.toList()
-            return aaregService.hentArbeidsstederForAktiveArbeidsforhold(fnr)
+            return aaregService.hentArbeidsstederForAktiveOgFremtidigeArbeidsforhold(fnr)
         }
 
         test("returnerer arbeidsstedet (underenheten), ikke opplysningspliktig") {
@@ -122,11 +136,22 @@ class AaregServiceTest : FunSpec({
             ) shouldBe listOf("920000001", "930000001")
         }
 
-        test("avsluttede og fremtidige arbeidsforhold er ikke med") {
+        test("avsluttede arbeidsforhold er ikke med") {
             arbeidssteder(
-                arbeidsforhold(tom = iDag.minusDays(1)),
-                arbeidsforhold(fom = iDag.plusDays(1))
+                arbeidsforhold(tom = iDag.minusDays(1))
             ) shouldBe emptyList()
+        }
+
+        test("fremtidige arbeidsforhold med og uten sluttdato er med uten duplikater") {
+            arbeidssteder(
+                arbeidsforhold(arbeidsgiver = "920000001", fom = iDag.plusDays(1)),
+                arbeidsforhold(arbeidsgiver = "930000001", fom = iDag.plusMonths(1), tom = iDag.plusMonths(2)),
+                arbeidsforhold(arbeidsgiver = "920000001", fom = iDag.plusMonths(3))
+            ) shouldBe listOf("920000001", "930000001")
+        }
+
+        test("arbeidsforhold uten ansettelsesperiode er ikke med") {
+            arbeidssteder(arbeidsforhold().copy(ansettelsesperiode = null)) shouldBe emptyList()
         }
 
         test("maritime og frilanserarbeidsforhold er med, forenklet oppgjørsordning er ikke med") {
