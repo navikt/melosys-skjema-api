@@ -1,5 +1,5 @@
 package no.nav.melosys.skjema.integrasjon.ereg.exception
 
 class OrganisasjonEksistererIkkeException(
-    organisasjonsnummer: String
-) : RuntimeException("Organisasjon med organisasjonsnummer $organisasjonsnummer eksisterer ikke")
+    @Suppress("UNUSED_PARAMETER") organisasjonsnummer: String
+) : RuntimeException("Organisasjon eksisterer ikke")

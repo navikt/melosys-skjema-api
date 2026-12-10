@@ -33,10 +33,10 @@ class NotificationService(
                     eksternId = eksternId ?: UUID.randomUUID().toString(),
                 )
             )
-            log.info { "Sendt arbeidsgiver notifikasjon med beskjed id: $beskjedId til virksomhet: $virksomhetsnummer" }
+            log.info { "Sendt arbeidsgiver notifikasjon med beskjed id: $beskjedId" }
             return beskjedId
         } catch (e: Exception) {
-            throw RuntimeException("Kunne ikke sende arbeidsgiver notifikasjon til virksomhet: $virksomhetsnummer", e)
+            throw RuntimeException("Kunne ikke sende arbeidsgiver notifikasjon", e)
         }
     }
 
