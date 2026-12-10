@@ -22,18 +22,18 @@ class LocalStorageClient : VedleggStorageClient {
         val filePath = baseDir.resolve(storageReferanse)
         Files.createDirectories(filePath.parent)
         Files.write(filePath, data)
-        log.info { "Lokal lagring: Vedlegg lagret til $filePath" }
+        log.info { "Lokal lagring: Vedlegg lagret" }
     }
 
     override fun slett(storageReferanse: String) {
         val filePath = baseDir.resolve(storageReferanse)
         Files.deleteIfExists(filePath)
-        log.info { "Lokal lagring: Vedlegg slettet fra $filePath" }
+        log.info { "Lokal lagring: Vedlegg slettet" }
     }
 
     override fun hent(storageReferanse: String): ByteArray {
         val filePath = baseDir.resolve(storageReferanse)
-        log.info { "Lokal lagring: Henter vedlegg fra $filePath" }
+        log.info { "Lokal lagring: Henter vedlegg" }
         return Files.readAllBytes(filePath)
     }
 }

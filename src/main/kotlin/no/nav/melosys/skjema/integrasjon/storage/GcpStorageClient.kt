@@ -20,7 +20,7 @@ class GcpStorageClient(
     private val storage: Storage = StorageOptions.getDefaultInstance().service
 
     override fun lastOpp(storageReferanse: String, data: ByteArray, contentType: String) {
-        log.info { "Laster opp vedlegg til GCP Storage: $storageReferanse" }
+        log.info { "Laster opp vedlegg til GCP Storage" }
         val blobId = BlobId.of(bucketName, storageReferanse)
         val blobInfo = BlobInfo.newBuilder(blobId)
             .setContentType(contentType)
@@ -29,13 +29,13 @@ class GcpStorageClient(
     }
 
     override fun slett(storageReferanse: String) {
-        log.info { "Sletter vedlegg fra GCP Storage: $storageReferanse" }
+        log.info { "Sletter vedlegg fra GCP Storage" }
         val blobId = BlobId.of(bucketName, storageReferanse)
         storage.delete(blobId)
     }
 
     override fun hent(storageReferanse: String): ByteArray {
-        log.info { "Henter vedlegg fra GCP Storage: $storageReferanse" }
+        log.info { "Henter vedlegg fra GCP Storage" }
         val blobId = BlobId.of(bucketName, storageReferanse)
         return storage.readAllBytes(blobId)
     }

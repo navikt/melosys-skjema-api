@@ -12,6 +12,6 @@ private val log = KotlinLogging.logger { }
 class ClamAvClientLocal : ClamAvClient {
 
     override fun scan(fil: MultipartFile) {
-        log.info { "Lokal kjøring: Skipper virusscanning av '${fil.originalFilename}'" }
+        log.info { "Lokal kjøring: Skipper virusscanning" }
     }
 }
