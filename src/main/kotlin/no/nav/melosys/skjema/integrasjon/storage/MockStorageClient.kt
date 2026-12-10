@@ -23,7 +23,7 @@ class MockStorageClient(
     private val restClient: RestClient = restClientBuilder.baseUrl(baseUrl).build()
 
     override fun lastOpp(storageReferanse: String, data: ByteArray, contentType: String) {
-        log.info { "Mock-storage: laster opp '$storageReferanse' (${data.size} bytes)" }
+        log.info { "Mock-storage: laster opp vedlegg (${data.size} bytes)" }
         restClient.put()
             .uri { it.queryParam("ref", storageReferanse).build() }
             .contentType(MediaType.parseMediaType(contentType))
@@ -33,7 +33,7 @@ class MockStorageClient(
     }
 
     override fun slett(storageReferanse: String) {
-        log.info { "Mock-storage: sletter '$storageReferanse'" }
+        log.info { "Mock-storage: sletter vedlegg" }
         restClient.delete()
             .uri { it.queryParam("ref", storageReferanse).build() }
             .retrieve()
@@ -41,10 +41,10 @@ class MockStorageClient(
     }
 
     override fun hent(storageReferanse: String): ByteArray {
-        log.info { "Mock-storage: henter '$storageReferanse'" }
+        log.info { "Mock-storage: henter vedlegg" }
         return restClient.get()
             .uri { it.queryParam("ref", storageReferanse).build() }
             .retrieve()
-            .body(ByteArray::class.java) ?: error("Vedlegg '$storageReferanse' ikke funnet i mock-storage")
+            .body(ByteArray::class.java) ?: error("Vedlegg ikke funnet i mock-storage")
     }
 }

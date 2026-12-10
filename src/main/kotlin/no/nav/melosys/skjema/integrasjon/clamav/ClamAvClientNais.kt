@@ -22,10 +22,10 @@ class ClamAvClientNais(
 ) : ClamAvClient {
 
     override fun scan(fil: MultipartFile) {
-        log.info { "Scanner fil '${fil.originalFilename}' for virus via ClamAV" }
+        log.info { "Scanner fil for virus via ClamAV" }
 
         val filDel = object : ByteArrayResource(fil.bytes) {
-            override fun getFilename(): String = fil.originalFilename ?: "file"
+            override fun getFilename(): String = "file"
         }
         val delHeaders = HttpHeaders().apply { contentType = MediaType.APPLICATION_OCTET_STREAM }
 
@@ -39,25 +39,25 @@ class ClamAvClientNais(
             .body<Array<ClamAvScanResult>>()
 
         if (response.isNullOrEmpty()) {
-            log.error { "ClamAV returnerte tomt svar for '${fil.originalFilename}'" }
+            log.error { "ClamAV returnerte tomt svar" }
             throw VedleggVirusFunnetException("Virusscanning feilet. Filen kan ikke lastes opp.")
         }
 
         response.forEach { scanResult ->
             when (scanResult.result) {
                 ClamAvStatus.FOUND -> {
-                    log.warn { "Virus funnet i fil '${fil.originalFilename}': ${scanResult.filename}" }
+                    log.warn { "Virus funnet i opplastet fil" }
                     throw VedleggVirusFunnetException("Filen inneholder virus og kan ikke lastes opp.")
                 }
                 ClamAvStatus.ERROR -> {
-                    log.error { "ClamAV feilet ved scanning av '${fil.originalFilename}': ${scanResult.filename}" }
+                    log.error { "ClamAV feilet ved virusscanning" }
                     throw VedleggVirusFunnetException("Virusscanning feilet. Filen kan ikke lastes opp.")
                 }
                 ClamAvStatus.OK -> {}
             }
         }
 
-        log.info { "Virusscanning fullført uten funn for '${fil.originalFilename}'" }
+        log.info { "Virusscanning fullført uten funn" }
     }
 }
 
