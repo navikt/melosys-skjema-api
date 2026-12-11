@@ -329,10 +329,10 @@ class UtsendtArbeidstakerValidatorTest : FunSpec({
         val juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "123456789", navn = "Juridisk Enhet AS")
         val kildeId = UUID.randomUUID()
 
-        fun arbeidsgiversDel() = skjemaMedDefaultVerdier(
+        fun arbeidsgiversDel(orgnr: String = juridiskEnhet.orgnr) = skjemaMedDefaultVerdier(
             id = kildeId,
             fnr = testArbeidstaker.fnr,
-            orgnr = juridiskEnhet.orgnr,
+            orgnr = orgnr,
             status = SkjemaStatus.SENDT,
             metadata = utsendtArbeidstakerMetadataMedDefaultVerdier(
                 representasjonstype = Representasjonstype.ARBEIDSGIVER,
@@ -381,6 +381,16 @@ class UtsendtArbeidstakerValidatorTest : FunSpec({
                 testArbeidstaker.fnr,
                 prefyllKilde = arbeidsgiversDel()
             ) shouldBe "Ola Nordmann"
+        }
+
+        test("skal feile når arbeidsgiver-delen ligger på en underenhet og arbeidstaker velger den juridiske enheten") {
+            shouldThrow<IllegalArgumentException> {
+                validator.validerOpprettelse(
+                    degSelvRequest(prefyllFraSkjemaId = kildeId),
+                    testArbeidstaker.fnr,
+                    prefyllKilde = arbeidsgiversDel(orgnr = "987654322")
+                )
+            }.message shouldContain "må være en underenhet"
         }
 
         test("skal feile når arbeidstaker oppgir en arbeidsgiver-del som ikke er godkjent som kilde") {

@@ -32,8 +32,8 @@ class UtsendtArbeidstakerRepresentasjonValidator(
      *
      * @param request Forespørsel om å opprette søknad
      * @param innloggetBrukerFnr Fnr til innlogget bruker (brukes for DEG_SELV der bruker er arbeidstaker)
-     * @param prefyllKilde Innlogget brukers egen innsendte arbeidsgiver-del på samme arbeidsgiver, når søknaden
-     *   opprettes fra den
+     * @param prefyllKilde Innlogget brukers egen innsendte arbeidsgiver-del under samme juridiske enhet, når
+     *   søknaden opprettes fra den
      * @return Fullt navn på arbeidstaker fra PDL
      * @throws IllegalArgumentException hvis validering eller PDL-oppslag feiler
      */
@@ -70,8 +70,9 @@ class UtsendtArbeidstakerRepresentasjonValidator(
         log.debug { "Validerer DEG_SELV scenario" }
 
         // MIDLERTIDIG MELOSYS-8459: Arbeidsgiver-deler sendt inn før valget ble begrenset til underenheter kan
-        // ligge på en juridisk enhet. Fjernes når ingen ventende arbeidsgiver-deler ligger på noe annet enn en underenhet.
-        validerArbeidsgiver(request, tillatIkkeUnderenhet = prefyllKilde != null)
+        // ligge på en juridisk enhet. Unntaket gjelder bare når arbeidstakers del bruker samme orgnr som den
+        // innsendte delen. Fjernes når ingen ventende arbeidsgiver-deler ligger på noe annet enn en underenhet.
+        validerArbeidsgiver(request, tillatIkkeUnderenhet = prefyllKilde?.orgnr == request.arbeidsgiver.orgnr)
 
         return pdlService.hentNavn(innloggetBrukerFnr)
     }
