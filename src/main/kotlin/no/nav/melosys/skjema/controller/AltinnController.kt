@@ -30,12 +30,12 @@ class AltinnController(
 
     @GetMapping("/harTilgang/{orgnr}")
     fun harTilgang(@PathVariable orgnr: String): ResponseEntity<Boolean> {
-        log.info { "Sjekker tilgang til organisasjon: $orgnr" }
-
         if (!orgnr.matches(Regex("\\d{9}"))) {
-            log.warn { "Ugyldig organisasjonsnummer: $orgnr" }
+            log.warn { "Ugyldig format på organisasjonsnummer" }
             return ResponseEntity.badRequest().build()
         }
+
+        log.info { "Sjekker tilgang til organisasjon" }
 
         val harTilgang = altinnService.harBrukerTilgang(orgnr)
 
