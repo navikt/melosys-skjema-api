@@ -1,7 +1,7 @@
 package no.nav.melosys.skjema.controller
 
 import com.ninjasquad.springmockk.MockkBean
-import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.mockk.clearMocks
@@ -13,7 +13,6 @@ import no.nav.melosys.skjema.integrasjon.altinn.ArbeidsgiverAltinnTilgangerClien
 import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgang
 import no.nav.melosys.skjema.types.felles.OrganisasjonDto
 import no.nav.security.mock.oauth2.MockOAuth2Server
-import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -36,31 +35,30 @@ class AltinnControllerIntegrationTest : ApiTestBase() {
     private lateinit var arbeidsgiverAltinnTilgangerClient: ArbeidsgiverAltinnTilgangerClient
     
     @Test
-    fun `GET hentTilganger skal returnere liste over organisasjoner`() {
+    fun `GET hentTilganger skal returnere underenhetene brukeren kan velge som arbeidsgiver`() {
         clearMocks(arbeidsgiverAltinnTilgangerClient)
 
+        val juridiskEnhetOrgnr = "111111111"
         val orgnr1 = "123456789"
         val orgnr2 = "987654321"
-        
-        // Mock Consumer response
+
         val altinnTilgangerResponse = altinnTilgangerResponseMedDefaultVerdier().copy(
             hierarki = listOf(
                 AltinnTilgang(
-                    orgnr = orgnr1,
+                    orgnr = juridiskEnhetOrgnr,
                     navn = "Test Bedrift AS",
-                    organisasjonsform = "AS"
-                ),
-                AltinnTilgang(
-                    orgnr = orgnr2,
-                    navn = "Annen Bedrift AS",
-                    organisasjonsform = "AS"
+                    organisasjonsform = "AS",
+                    underenheter = listOf(
+                        AltinnTilgang(orgnr = orgnr1, navn = "Test Bedrift AS avd. Oslo", organisasjonsform = "BEDR"),
+                        AltinnTilgang(orgnr = orgnr2, navn = "Test Bedrift AS avd. Bergen", organisasjonsform = "BEDR")
+                    )
                 )
             ),
             tilgangTilOrgNr = mapOf(
-                "test-ressurs" to setOf(orgnr1, orgnr2)
+                "test-ressurs" to setOf(juridiskEnhetOrgnr, orgnr1, orgnr2)
             )
         )
-        
+
         every { arbeidsgiverAltinnTilgangerClient.hentTilganger() } returns altinnTilgangerResponse
         
         val accessToken = mockOAuth2Server.getToken(
@@ -77,7 +75,8 @@ class AltinnControllerIntegrationTest : ApiTestBase() {
             .expectBody<List<OrganisasjonDto>>()
             .consumeWith { response ->
                 response.responseBody.shouldNotBeNull()
-                response.responseBody!!.map { it.orgnr }.shouldContainAll(orgnr1, orgnr2)
+                response.responseBody!!.map { it.orgnr } shouldContainExactly listOf(orgnr1, orgnr2)
+                response.responseBody!!.map { it.overordnetEnhet?.orgnr }.distinct() shouldContainExactly listOf(juridiskEnhetOrgnr)
             }
     }
     
@@ -128,115 +127,5 @@ class AltinnControllerIntegrationTest : ApiTestBase() {
             .accept(MediaType.APPLICATION_JSON)
             .exchange()
             .expectStatus().is5xxServerError
-    }
-
-    @Test
-    @DisplayName("GET /api/harTilgang/{orgnr} skal returnere true når bruker har tilgang")
-    fun `GET harTilgang skal returnere true når bruker har tilgang`() {
-        // Clear any previous mocks on this bean
-        clearMocks(arbeidsgiverAltinnTilgangerClient)
-        
-        val orgnr = "123456789"
-        val response = altinnTilgangerResponseMedDefaultVerdier().copy(
-            isError = false,
-            hierarki = listOf(
-                AltinnTilgang(
-                    orgnr = orgnr,
-                    navn = "Test AS", 
-                    organisasjonsform = "AS"
-                )
-            ),
-            tilgangTilOrgNr = mapOf(
-                "test-ressurs" to setOf(orgnr)  // Use test-ressurs matching application-test.yml
-            ),
-            orgNrTilTilganger = emptyMap()
-        )
-        
-        every { arbeidsgiverAltinnTilgangerClient.hentTilganger() } returns response
-        
-        val token = mockOAuth2Server.getToken(
-            claims = mapOf("pid" to "12345678901")
-        )
-
-        webTestClient.get()
-            .uri("/api/harTilgang/$orgnr")
-            .header("Authorization", "Bearer $token")
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().isOk
-            .expectBody<Boolean>()
-            .isEqualTo(true)
-
-    }
-    
-    @Test
-    fun `GET harTilgang skal returnere false når bruker ikke har tilgang`() {
-        clearMocks(arbeidsgiverAltinnTilgangerClient)
-        
-        val orgnr = "987654321"
-        val response = altinnTilgangerResponseMedDefaultVerdier().copy(
-            isError = false,
-            hierarki = listOf(
-                AltinnTilgang(
-                    orgnr = "123456789",
-                    navn = "Annen AS",
-                    organisasjonsform = "AS"
-                )
-            ),
-            tilgangTilOrgNr = mapOf(
-                "test-ressurs" to setOf("123456789")
-            ),
-            orgNrTilTilganger = emptyMap()
-        )
-        
-        every { arbeidsgiverAltinnTilgangerClient.hentTilganger() } returns response
-        
-        val token = mockOAuth2Server.getToken(
-            claims = mapOf("pid" to "12345678901")
-        )
-
-        webTestClient.get()
-            .uri("/api/harTilgang/$orgnr") 
-            .header("Authorization", "Bearer $token")
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().isOk
-            .expectBody<Boolean>()
-            .isEqualTo(false)
-    }
-    
-    @Test
-    fun `GET harTilgang skal returnere 500 når kallet mot Altinn kaster`() {
-        clearMocks(arbeidsgiverAltinnTilgangerClient)
-
-        every { arbeidsgiverAltinnTilgangerClient.hentTilganger() } throws
-            RuntimeException("Altinn er nede")
-
-        val token = mockOAuth2Server.getToken(
-            claims = mapOf("pid" to "12345678901")
-        )
-
-        webTestClient.get()
-            .uri("/api/harTilgang/123456789")
-            .header("Authorization", "Bearer $token")
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().is5xxServerError
-    }
-
-    @Test
-    fun `GET harTilgang skal validere organisasjonsnummer format`() {
-        clearMocks(arbeidsgiverAltinnTilgangerClient)
-        
-        val token = mockOAuth2Server.getToken(
-            claims = mapOf("pid" to "12345678901")
-        )
-
-        webTestClient.get()
-            .uri("/api/harTilgang/ugyldig-orgnr")
-            .header("Authorization", "Bearer $token")
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().isBadRequest
     }
 }

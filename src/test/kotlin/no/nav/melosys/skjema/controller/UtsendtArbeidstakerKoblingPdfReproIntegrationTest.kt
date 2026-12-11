@@ -14,6 +14,7 @@ import no.nav.melosys.skjema.arbeidstakersSkjemaDataDtoMedDefaultVerdier
 import no.nav.melosys.skjema.entity.Skjema
 import no.nav.melosys.skjema.extensions.utsendtArbeidstakerMetadataOrThrow
 import no.nav.melosys.skjema.getToken
+import no.nav.melosys.skjema.integrasjon.aareg.AaregService
 import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.pdl.PdlClient
 import no.nav.melosys.skjema.integrasjon.pdl.dto.PdlFoedselsdato
@@ -33,7 +34,10 @@ import no.nav.melosys.skjema.types.SkjemaData
 import no.nav.melosys.skjema.types.SkjemaInnsendtKvittering
 import no.nav.melosys.skjema.types.SkjemaType
 import no.nav.melosys.skjema.types.common.SkjemaStatus
+import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
+import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import no.nav.melosys.skjema.types.m2m.UtsendtArbeidstakerSkjemaM2MDto
+import no.nav.melosys.skjema.types.utsendtarbeidstaker.OpprettUtsendtArbeidstakerSoknadResponse
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.Representasjonstype
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.Skjemadel
 import no.nav.melosys.skjema.utsendingsperiodeOgLandDtoMedDefaultVerdier
@@ -87,6 +91,9 @@ class UtsendtArbeidstakerKoblingPdfReproIntegrationTest : ApiTestBase() {
     private lateinit var eregService: EregService
 
     @MockkBean
+    private lateinit var aaregService: AaregService
+
+    @MockkBean
     private lateinit var reprService: ReprService
 
     @MockkBean
@@ -100,6 +107,7 @@ class UtsendtArbeidstakerKoblingPdfReproIntegrationTest : ApiTestBase() {
         every { altinnService.harBrukerTilgang(any()) } returns true
         every { reprService.harSkriverettigheterForMedlemskap(any()) } returns true
         every { eregService.organisasjonsnummerEksisterer(any()) } returns true
+        every { eregService.erUnderenhet(any()) } returns true
         every { notificationService.sendNotificationToArbeidsgiver(any(), any(), any(), any()) } returns "beskjed-id"
         every { pdlClient.hentPerson(any()) } returns PdlPerson(
             navn = listOf(PdlNavn("Våken", null, "Elefant")),
@@ -203,6 +211,85 @@ class UtsendtArbeidstakerKoblingPdfReproIntegrationTest : ApiTestBase() {
         val pdfTekst = hentM2MPdfTekst(arbeidstakerDel.id!!, m2mToken)
         pdfTekst shouldContain "Arbeidstakers del"
         pdfTekst shouldNotContain "Arbeidsgivers del"
+    }
+
+    @Test
+    fun `arbeidstakers del beholder underenheten fra motpart-CTA gjennom kobling og PDF`() {
+        val underenhet = SimpleOrganisasjonDto(korrektSyntetiskOrgnr, "Fjellkjeden avd. Bergen")
+        val juridiskEnhet = SimpleOrganisasjonDto("999888777", "Fjellkjeden AS")
+        every { eregService.hentOrganisasjonMedJuridiskEnhet(underenhet.orgnr) } returns OrganisasjonMedJuridiskEnhetDto(
+            organisasjon = underenhet,
+            juridiskEnhet = juridiskEnhet,
+            erUnderenhet = true,
+            erStatligArbeidsgiver = false,
+            erNorskregistrertUtenlandskForetak = false,
+            antallAnsatte = 50
+        )
+        every { aaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
+        val arbeidsgiverDel = skjemaRepository.save(
+            skjemaMedDefaultVerdier(
+                fnr = korrektSyntetiskFnr,
+                orgnr = underenhet.orgnr,
+                status = SkjemaStatus.SENDT,
+                data = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
+                    utsendingsperiodeOgLand = utsendingsperiodeOgLandDtoMedDefaultVerdier()
+                ),
+                metadata = utsendtArbeidstakerMetadataMedDefaultVerdier(
+                    representasjonstype = Representasjonstype.ARBEIDSGIVER,
+                    skjemadel = Skjemadel.ARBEIDSGIVERS_DEL,
+                    arbeidsgiverNavn = underenhet.navn,
+                    juridiskEnhetOrgnr = juridiskEnhet.orgnr
+                )
+            )
+        )
+        val token = mockOAuth2Server.getToken(claims = mapOf("pid" to korrektSyntetiskFnr))
+
+        webTestClient.get()
+            .uri("/api/skjema/utsendt-arbeidstaker/ventende-motpart-soknader")
+            .headers { it.setBearerAuth(token) }
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.soknader[0].arbeidsgiverOrgnr").isEqualTo(underenhet.orgnr)
+            .jsonPath("$.soknader[0].arbeidsgiverNavn").isEqualTo(underenhet.navn)
+
+        val opprettet = webTestClient.post()
+            .uri("/api/skjema/utsendt-arbeidstaker/opprett-med-kontekst")
+            .headers { it.setBearerAuth(token) }
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(
+                mapOf(
+                    "representasjonstype" to "DEG_SELV",
+                    "arbeidsgiver" to underenhet,
+                    "arbeidstaker" to mapOf("fnr" to korrektSyntetiskFnr),
+                    "opprettetVia" to "MOTPART_CTA",
+                    "prefyllFraSkjemaId" to arbeidsgiverDel.id.toString()
+                )
+            )
+            .exchange()
+            .expectStatus().isCreated
+            .expectBody(OpprettUtsendtArbeidstakerSoknadResponse::class.java)
+            .returnResult().responseBody.shouldNotBeNull()
+
+        val arbeidstakerDel = skjemaRepository.findById(opprettet.id).orElseThrow()
+        arbeidstakerDel.orgnr shouldBe underenhet.orgnr
+        arbeidstakerDel.utsendtArbeidstakerMetadataOrThrow().arbeidsgiverNavn shouldBe underenhet.navn
+        arbeidstakerDel.utsendtArbeidstakerMetadataOrThrow().juridiskEnhetOrgnr shouldBe juridiskEnhet.orgnr
+        arbeidstakerDel.prefyltFraSkjemaId shouldBe arbeidsgiverDel.id
+        arbeidstakerDel.data = arbeidstakersSkjemaDataDtoMedDefaultVerdier()
+        skjemaRepository.save(arbeidstakerDel)
+
+        sendInn(opprettet.id, token)
+
+        val m2mToken = mockOAuth2Server.m2mTokenWithReadSkjemaDataAccess()
+        hentM2MData(opprettet.id, m2mToken).kobletSkjema.shouldNotBeNull().id shouldBe arbeidsgiverDel.id
+        skjemaRepository.findById(arbeidsgiverDel.id!!).orElseThrow()
+            .utsendtArbeidstakerMetadataOrThrow().kobletSkjemaId shouldBe opprettet.id
+        val pdfTekst = hentM2MPdfTekst(opprettet.id, m2mToken)
+        pdfTekst shouldContain underenhet.navn
+        pdfTekst shouldContain underenhet.orgnr
+        pdfTekst shouldNotContain juridiskEnhet.navn
+        pdfTekst shouldNotContain juridiskEnhet.orgnr
     }
 
     private fun seedUtkast(

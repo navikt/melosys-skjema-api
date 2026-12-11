@@ -116,6 +116,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
         every { mockEregService.hentOrganisasjonMedJuridiskEnhet(any()) } returns OrganisasjonMedJuridiskEnhetDto(
             organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(),
             juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777", navn = "Juridisk Enhet AS"),
+            erUnderenhet = true,
             erStatligArbeidsgiver = false,
             erNorskregistrertUtenlandskForetak = false,
             antallAnsatte = 50
@@ -312,6 +313,69 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             }
 
             exception.message shouldContain "Validering feilet"
+        }
+    }
+
+    context("opprettUtsendtArbeidstakerSoknad fra arbeidsgivers del") {
+        val kildeId = UUID.randomUUID()
+
+        fun arbeidsgiversDel(
+            fnr: String = korrektSyntetiskFnr,
+            juridiskEnhetOrgnr: String = "999888777",
+            status: SkjemaStatus = SkjemaStatus.SENDT,
+            skjemadel: Skjemadel = Skjemadel.ARBEIDSGIVERS_DEL
+        ) = skjemaMedDefaultVerdier(
+            id = kildeId,
+            fnr = fnr,
+            status = status,
+            data = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
+                utsendingsperiodeOgLand = utsendingsperiodeOgLandDtoMedDefaultVerdier()
+            ),
+            metadata = utsendtArbeidstakerMetadataMedDefaultVerdier(
+                representasjonstype = Representasjonstype.ARBEIDSGIVER,
+                skjemadel = skjemadel,
+                juridiskEnhetOrgnr = juridiskEnhetOrgnr
+            )
+        )
+
+        val request = opprettUtsendtArbeidstakerSoknadRequestMedDefaultVerdier(
+            representasjonstype = Representasjonstype.DEG_SELV,
+            arbeidsgiver = testArbeidsgiver
+        ).copy(prefyllFraSkjemaId = kildeId)
+
+        val lagret = slot<Skjema>()
+
+        beforeTest {
+            clearMocks(mockValidator, answers = false, recordedCalls = true)
+            every { mockSubjectHandler.getUserID() } returns korrektSyntetiskFnr
+            every { mockSkjemaRepository.save(capture(lagret)) } returns skjemaMedDefaultVerdier(id = UUID.randomUUID())
+            every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
+        }
+
+        test("skal prefylle fra og validere mot arbeidsgivers del under samme juridiske enhet") {
+            val kilde = arbeidsgiversDel()
+            every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(kilde)
+
+            service.opprettUtsendtArbeidstakerSoknad(request)
+
+            lagret.captured.prefyltFraSkjemaId shouldBe kildeId
+            verify { mockValidator.validerOpprettelse(request, korrektSyntetiskFnr, kilde) }
+        }
+
+        listOf(
+            "gjelder en annen arbeidstaker" to arbeidsgiversDel(fnr = "10987654321"),
+            "gjelder en annen juridisk enhet" to arbeidsgiversDel(juridiskEnhetOrgnr = "555444333"),
+            "ikke er sendt inn" to arbeidsgiversDel(status = SkjemaStatus.UTKAST),
+            "er en arbeidstakers del" to arbeidsgiversDel(skjemadel = Skjemadel.ARBEIDSTAKERS_DEL),
+        ).forEach { (beskrivelse, kilde) ->
+            test("skal ignorere arbeidsgivers del som $beskrivelse") {
+                every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(kilde)
+
+                service.opprettUtsendtArbeidstakerSoknad(request)
+
+                lagret.captured.prefyltFraSkjemaId shouldBe null
+                verify { mockValidator.validerOpprettelse(request, korrektSyntetiskFnr, null) }
+            }
         }
     }
 
@@ -823,6 +887,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             every { mockEregService.hentOrganisasjonMedJuridiskEnhet(any()) } returns OrganisasjonMedJuridiskEnhetDto(
                 organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(),
                 juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = juridiskEnhetOrgnr),
+                erUnderenhet = true,
                 erStatligArbeidsgiver = true,
                 erNorskregistrertUtenlandskForetak = false,
                 antallAnsatte = 50
@@ -890,6 +955,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                 OrganisasjonMedJuridiskEnhetDto(
                     organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(navn = "Nytt navn"),
                     juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777"),
+                    erUnderenhet = true,
                     erStatligArbeidsgiver = true,
                     erNorskregistrertUtenlandskForetak = true,
                     antallAnsatte = 7

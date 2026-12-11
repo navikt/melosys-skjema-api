@@ -103,51 +103,83 @@ class AaregServiceTest : FunSpec({
         ) shouldBe true
     }
 
-    context("hentOpplysningspliktigeForAktiveArbeidsforhold") {
+    test("fremtidige arbeidsforhold må dekke hele utsendingsperioden for å gi treff") {
+        val iDag = LocalDate.now()
+        val fremtidigPeriode = PeriodeDto(iDag.plusMonths(2), iDag.plusMonths(3))
+        every { aaregClient.hentArbeidsforhold(fnr) } returns listOf(arbeidsforhold(fom = iDag.plusMonths(1)))
+
+        aaregService.harArbeidsforhold(fnr, orgnr, juridiskEnhetOrgnr, fremtidigPeriode) shouldBe true
+
+        every { aaregClient.hentArbeidsforhold(fnr) } returns listOf(
+            arbeidsforhold(fom = fremtidigPeriode.fraDato.plusDays(1))
+        )
+
+        aaregService.harArbeidsforhold(fnr, orgnr, juridiskEnhetOrgnr, fremtidigPeriode) shouldBe false
+    }
+
+    context("hentArbeidsstederForAktiveOgFremtidigeArbeidsforhold") {
         val iDag = LocalDate.now()
 
-        fun opplysningspliktige(vararg arbeidsforhold: Arbeidsforhold): List<String> {
+        fun arbeidssteder(vararg arbeidsforhold: Arbeidsforhold): List<String> {
             every { aaregClient.hentArbeidsforhold(fnr) } returns arbeidsforhold.toList()
-            return aaregService.hentOpplysningspliktigeForAktiveArbeidsforhold(fnr)
+            return aaregService.hentArbeidsstederForAktiveOgFremtidigeArbeidsforhold(fnr)
         }
 
-        test("returnerer opplysningspliktig for arbeidsforhold uten sluttdato") {
-            opplysningspliktige(arbeidsforhold()) shouldBe listOf(juridiskEnhetOrgnr)
+        test("returnerer arbeidsstedet (underenheten), ikke opplysningspliktig") {
+            arbeidssteder(arbeidsforhold()) shouldBe listOf(orgnr)
         }
 
         test("arbeidsforhold som starter eller slutter i dag er aktive") {
-            opplysningspliktige(
-                arbeidsforhold(opplysningspliktig = "920000000", fom = iDag),
-                arbeidsforhold(opplysningspliktig = "930000000", tom = iDag)
-            ) shouldBe listOf("920000000", "930000000")
+            arbeidssteder(
+                arbeidsforhold(arbeidsgiver = "920000001", fom = iDag),
+                arbeidsforhold(arbeidsgiver = "930000001", tom = iDag)
+            ) shouldBe listOf("920000001", "930000001")
         }
 
-        test("avsluttede og fremtidige arbeidsforhold er ikke med") {
-            opplysningspliktige(
-                arbeidsforhold(tom = iDag.minusDays(1)),
-                arbeidsforhold(fom = iDag.plusDays(1))
+        test("avsluttede arbeidsforhold er ikke med") {
+            arbeidssteder(
+                arbeidsforhold(tom = iDag.minusDays(1))
             ) shouldBe emptyList()
         }
 
-        test("maritime og frilanserarbeidsforhold er med, forenklet oppgjørsordning er ikke med") {
-            opplysningspliktige(
-                arbeidsforhold(type = ARBEIDSFORHOLDTYPE_MARITIMT, opplysningspliktig = "920000000"),
-                arbeidsforhold(type = ARBEIDSFORHOLDTYPE_FRILANSER, opplysningspliktig = "930000000"),
-                arbeidsforhold(type = "forenkletOppgjoersordning", opplysningspliktig = "940000000")
-            ) shouldBe listOf("920000000", "930000000")
+        test("fremtidige arbeidsforhold med og uten sluttdato er med uten duplikater") {
+            arbeidssteder(
+                arbeidsforhold(arbeidsgiver = "920000001", fom = iDag.plusDays(1)),
+                arbeidsforhold(arbeidsgiver = "930000001", fom = iDag.plusMonths(1), tom = iDag.plusMonths(2)),
+                arbeidsforhold(arbeidsgiver = "920000001", fom = iDag.plusMonths(3))
+            ) shouldBe listOf("920000001", "930000001")
         }
 
-        test("samme opplysningspliktig returneres bare én gang") {
-            opplysningspliktige(
+        test("arbeidsforhold uten ansettelsesperiode er ikke med") {
+            arbeidssteder(arbeidsforhold().copy(ansettelsesperiode = null)) shouldBe emptyList()
+        }
+
+        test("maritime og frilanserarbeidsforhold er med, forenklet oppgjørsordning er ikke med") {
+            arbeidssteder(
+                arbeidsforhold(type = ARBEIDSFORHOLDTYPE_MARITIMT, arbeidsgiver = "920000001"),
+                arbeidsforhold(type = ARBEIDSFORHOLDTYPE_FRILANSER, arbeidsgiver = "930000001"),
+                arbeidsforhold(type = "forenkletOppgjoersordning", arbeidsgiver = "940000001")
+            ) shouldBe listOf("920000001", "930000001")
+        }
+
+        test("ulike underenheter under samme juridiske enhet returneres hver for seg") {
+            arbeidssteder(
                 arbeidsforhold(arbeidsgiver = orgnr),
                 arbeidsforhold(arbeidsgiver = "910000002")
-            ) shouldBe listOf(juridiskEnhetOrgnr)
+            ) shouldBe listOf(orgnr, "910000002")
         }
 
-        test("opplysningspliktig som er en person er ikke med") {
-            opplysningspliktige(
+        test("samme arbeidssted returneres bare én gang") {
+            arbeidssteder(
+                arbeidsforhold(),
+                arbeidsforhold()
+            ) shouldBe listOf(orgnr)
+        }
+
+        test("arbeidssted som er en person er ikke med") {
+            arbeidssteder(
                 arbeidsforhold().copy(
-                    opplysningspliktig = Enhet(type = "Person", identer = listOf(Ident(type = "FOLKEREGISTERIDENT", ident = fnr)))
+                    arbeidssted = Enhet(type = "Person", identer = listOf(Ident(type = "FOLKEREGISTERIDENT", ident = fnr)))
                 )
             ) shouldBe emptyList()
         }

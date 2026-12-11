@@ -61,6 +61,7 @@ class EregControllerIntegrationTest : ApiTestBase() {
         val expected = OrganisasjonMedJuridiskEnhetDto(
             organisasjon = virksomhet.toSimpleOrganisasjonDto(),
             juridiskEnhet = juridiskEnhet.toSimpleOrganisasjonDto(),
+            erUnderenhet = true,
             erStatligArbeidsgiver = false,
             erNorskregistrertUtenlandskForetak = false,
             antallAnsatte = 50
@@ -112,6 +113,34 @@ class EregControllerIntegrationTest : ApiTestBase() {
             }
     }
 
+    @Test
+    fun `GET underenheter skal returnere underenhetene til organisasjonen`() {
+        clearMocks(eregService, rateLimiterService)
+
+        val underenheter = listOf(
+            SimpleOrganisasjonDto(orgnr = "222222222", navn = "Bergen"),
+            SimpleOrganisasjonDto(orgnr = "333333333", navn = "Tromsø")
+        )
+
+        every { rateLimiterService.isRateLimited(any(), any()) } returns false
+        every { eregService.hentUnderenheter("111111111") } returns underenheter
+
+        val accessToken = mockOAuth2Server.getToken(
+            claims = mapOf("pid" to "12345678901")
+        )
+
+        webTestClient.get()
+            .uri("/api/ereg/organisasjon/111111111/underenheter")
+            .header("Authorization", "Bearer $accessToken")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus().isOk
+            .expectBody<List<SimpleOrganisasjonDto>>()
+            .consumeWith { response ->
+                response.responseBody shouldBe underenheter
+            }
+    }
+
     @ParameterizedTest
     @MethodSource("rateLimitEndpoints")
     fun `GET organisasjon skal returnere 429 når rate limit er overskredet`(uri: String) {
@@ -136,6 +165,7 @@ class EregControllerIntegrationTest : ApiTestBase() {
 
     fun rateLimitEndpoints(): Stream<String> = Stream.of(
         "/api/ereg/organisasjon-med-juridisk-enhet/889640782",
-        "/api/ereg/organisasjon/889640782"
+        "/api/ereg/organisasjon/889640782",
+        "/api/ereg/organisasjon/889640782/underenheter"
     )
 }

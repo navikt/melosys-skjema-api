@@ -152,6 +152,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
             )
         } returns "test-beskjed-id"
         every { eregService.organisasjonsnummerEksisterer(any()) } returns true
+        every { eregService.erUnderenhet(any()) } returns true
     }
 
     @Test
@@ -202,6 +203,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
             OrganisasjonMedJuridiskEnhetDto(
                 organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = skjema.orgnr, navn = "Oppdatert navn"),
                 juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777"),
+                erUnderenhet = true,
                 erStatligArbeidsgiver = true,
                 erNorskregistrertUtenlandskForetak = false,
                 antallAnsatte = 50

@@ -54,6 +54,7 @@ class SkjemaVersjonssjekkIntegrationTest : ApiTestBase() {
         every { altinnService.harBrukerTilgang(any()) } returns true
         every { altinnService.hentBrukersTilganger() } returns emptyList()
         every { eregService.organisasjonsnummerEksisterer(any()) } returns true
+        every { eregService.erUnderenhet(any()) } returns true
     }
 
     @Test
