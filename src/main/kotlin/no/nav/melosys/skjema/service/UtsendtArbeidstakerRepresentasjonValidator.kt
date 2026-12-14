@@ -72,7 +72,7 @@ class UtsendtArbeidstakerRepresentasjonValidator(
         // MIDLERTIDIG MELOSYS-8459: Arbeidsgiver-deler sendt inn før valget ble begrenset til underenheter kan
         // ligge på en juridisk enhet. Unntaket gjelder bare når arbeidstakers del bruker samme orgnr som den
         // innsendte delen. Fjernes når ingen ventende arbeidsgiver-deler ligger på noe annet enn en underenhet.
-        validerArbeidsgiver(request, tillatIkkeUnderenhet = prefyllKilde?.orgnr == request.arbeidsgiver.orgnr)
+        validerArbeidsgiver(request, krevUnderenhet = prefyllKilde?.orgnr != request.arbeidsgiver.orgnr)
 
         return pdlService.hentNavn(innloggetBrukerFnr)
     }
@@ -181,14 +181,14 @@ class UtsendtArbeidstakerRepresentasjonValidator(
     /**
      * Arbeidsgiveren må finnes og være en underenhet, fordi arbeidstakeren er ansatt i underenheten.
      */
-    private fun validerArbeidsgiver(request: OpprettUtsendtArbeidstakerSoknadRequest, tillatIkkeUnderenhet: Boolean = false) {
+    private fun validerArbeidsgiver(request: OpprettUtsendtArbeidstakerSoknadRequest, krevUnderenhet: Boolean = true) {
         val orgnr = request.arbeidsgiver.orgnr
 
         if (!eregService.organisasjonsnummerEksisterer(orgnr)) {
             throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer $orgnr finnes ikke")
         }
 
-        if (!tillatIkkeUnderenhet && !eregService.erUnderenhet(orgnr)) {
+        if (krevUnderenhet && !eregService.erUnderenhet(orgnr)) {
             throw IllegalArgumentException("Arbeidsgiver med organisasjonsnummer $orgnr må være en underenhet")
         }
     }

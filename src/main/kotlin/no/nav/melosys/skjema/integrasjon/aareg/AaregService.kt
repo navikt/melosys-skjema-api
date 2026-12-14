@@ -38,11 +38,7 @@ class AaregService(
     fun hentArbeidsstederForAktiveOgFremtidigeArbeidsforhold(fnr: String): List<String> {
         val iDag = LocalDate.now()
         val orgnumre = aaregClient.hentArbeidsforhold(fnr)
-            .filter { arbeidsforhold ->
-                val ansettelsesperiode = arbeidsforhold.ansettelsesperiode
-                arbeidsforhold.erAnsettelse() && ansettelsesperiode != null &&
-                    (ansettelsesperiode.sluttdato == null || !ansettelsesperiode.sluttdato.isBefore(iDag))
-            }
+            .filter { it.erAktivEllerFremtidigAnsettelse(iDag) }
             .mapNotNull { it.arbeidssted?.organisasjonsnummer() }
             .distinct()
         log.info { "AAREG: ${orgnumre.size} arbeidssteder med aktive eller fremtidige arbeidsforhold" }
@@ -50,6 +46,14 @@ class AaregService(
     }
 
     private fun Arbeidsforhold.erAnsettelse(): Boolean = type?.kode in ANSATTE_ARBEIDSFORHOLDTYPER
+
+    private fun Arbeidsforhold.erAktivEllerFremtidigAnsettelse(iDag: LocalDate): Boolean {
+        if (!erAnsettelse()) return false
+
+        val periode = ansettelsesperiode ?: return false
+        val sluttdato = periode.sluttdato ?: return true
+        return !sluttdato.isBefore(iDag)
+    }
 
     private fun List<Arbeidsforhold>.typer(): Map<String?, Int> = groupingBy { it.type?.kode }.eachCount()
 
