@@ -81,7 +81,11 @@ class UtsendtArbeidstakerService(
         val innloggetBrukerFnr = subjectHandler.getUserID()
         log.info { "Oppretter Utsendt Arbeidstaker søknad for representasjonstype: ${request.representasjonstype}" }
 
-        val arbeidstakerNavn = representasjonValidator.validerOpprettelse(request, innloggetBrukerFnr)
+        val prefyllKilde = request.prefyllFraSkjemaId?.let {
+            finnEgenInnsendtArbeidsgiversDel(it, request.representasjonstype.tilSkjemadel(), request.arbeidsgiver.orgnr, innloggetBrukerFnr)
+        }
+
+        val arbeidstakerNavn = representasjonValidator.validerOpprettelse(request, innloggetBrukerFnr, prefyllKilde)
 
         val organisasjonMedJuridiskEnhet = eregService.hentOrganisasjonMedJuridiskEnhet(request.arbeidsgiver.orgnr)
         log.info { "Hentet juridisk enhet ${organisasjonMedJuridiskEnhet.juridiskEnhet.orgnr.take(3)}*** for org ${request.arbeidsgiver.orgnr.take(3)}***" }
@@ -136,7 +140,7 @@ class UtsendtArbeidstakerService(
             }
         }
 
-        request.prefyllFraSkjemaId?.let { prefyllFraMotpartsDel(skjema, it, innloggetBrukerFnr) }
+        prefyllKilde?.let { prefyllFraMotpartsDel(skjema, it) }
 
         val savedSkjema = skjemaRepository.save(skjema)
         log.info { "Opprettet Utsendt Arbeidstaker søknad med id: ${savedSkjema.id}, representasjonstype: ${request.representasjonstype}" }
@@ -148,33 +152,44 @@ class UtsendtArbeidstakerService(
     }
 
     /**
-     * Forhåndsutfyller land og utsendingsperiode i et nytt arbeidstaker-utkast fra en innsendt
-     * arbeidsgiver-del (motpart-CTA). Kilden må være innlogget brukers egen ventende
-     * arbeidsgiver-del; alt annet ignoreres slik at opprettelsen aldri feiler på en ugyldig kilde.
-     * Verdiene er kun startverdier og kan fritt overskrives i utfyllingen. Siden perioden settes her,
-     * slås arbeidsforholdet opp i AAREG på samme måte som når periodesteget lagres.
+     * Finner arbeidsgiver-delen et arbeidstaker-utkast forhåndsutfylles fra (motpart-CTA). Kilden må være
+     * innlogget brukers egen innsendte arbeidsgiver-del under samme juridiske enhet; alt annet ignoreres slik at
+     * opprettelsen aldri feiler på en ugyldig kilde.
      */
-    private fun prefyllFraMotpartsDel(skjema: Skjema, prefyllFraSkjemaId: UUID, innloggetBrukerFnr: String) {
-        if (skjema.utsendtArbeidstakerMetadataOrThrow().skjemadel != Skjemadel.ARBEIDSTAKERS_DEL) {
-            log.warn { "Prefyll fra skjema $prefyllFraSkjemaId ignorert: gjelder kun arbeidstakers del" }
-            return
+    private fun finnEgenInnsendtArbeidsgiversDel(
+        kildeId: UUID,
+        skjemadel: Skjemadel,
+        arbeidsgiverOrgnr: String,
+        innloggetBrukerFnr: String
+    ): Skjema? {
+        if (skjemadel != Skjemadel.ARBEIDSTAKERS_DEL) {
+            log.warn { "Prefyll fra skjema $kildeId ignorert: gjelder kun arbeidstakers del" }
+            return null
         }
 
-        val kilde = skjemaRepository.findById(prefyllFraSkjemaId).orElse(null)
+        val kilde = skjemaRepository.findById(kildeId).orElse(null)
         val kildeMetadata = kilde?.metadata as? UtsendtArbeidstakerMetadata
         if (kilde == null
             || kilde.fnr != innloggetBrukerFnr
             || kilde.status != SkjemaStatus.SENDT
             || kildeMetadata?.skjemadel != Skjemadel.ARBEIDSGIVERS_DEL
-            || kildeMetadata.juridiskEnhetOrgnr != skjema.utsendtArbeidstakerMetadataOrThrow().juridiskEnhetOrgnr
+            || kildeMetadata.juridiskEnhetOrgnr != eregService.hentOrganisasjonMedJuridiskEnhet(arbeidsgiverOrgnr).juridiskEnhet.orgnr
         ) {
-            log.warn { "Prefyll fra skjema $prefyllFraSkjemaId ignorert: ikke en innsendt arbeidsgiver-del for innlogget bruker og samme arbeidsgiver" }
-            return
+            log.warn { "Prefyll fra skjema $kildeId ignorert: ikke en innsendt arbeidsgiver-del for innlogget bruker og samme arbeidsgiver" }
+            return null
         }
+        return kilde
+    }
 
+    /**
+     * Forhåndsutfyller land og utsendingsperiode i et arbeidstaker-utkast fra arbeidsgiver-delen funnet av
+     * [finnEgenInnsendtArbeidsgiversDel]. Verdiene er kun startverdier og kan fritt overskrives i utfyllingen.
+     * Siden perioden settes her, slås arbeidsforholdet opp i AAREG på samme måte som når periodesteget lagres.
+     */
+    private fun prefyllFraMotpartsDel(skjema: Skjema, kilde: Skjema) {
         val utsendingsperiodeOgLand = (kilde.data as? UtsendtArbeidstakerSkjemaData)?.utsendingsperiodeOgLand
         if (utsendingsperiodeOgLand == null) {
-            log.info { "Prefyll fra skjema $prefyllFraSkjemaId hoppet over: kilden mangler utsendingsperiode og land" }
+            log.info { "Prefyll fra skjema ${kilde.id} hoppet over: kilden mangler utsendingsperiode og land" }
             return
         }
 
@@ -923,7 +938,9 @@ class UtsendtArbeidstakerService(
             erNorskregistrertUtenlandskForetak = organisasjon.erNorskregistrertUtenlandskForetak
         )
         vedleggService.slettAlleForLåstSkjema(skjema.id!!)
-        skjema.prefyltFraSkjemaId?.let { prefyllFraMotpartsDel(skjema, it, subjectHandler.getUserID()) }
+        skjema.prefyltFraSkjemaId
+            ?.let { finnEgenInnsendtArbeidsgiversDel(it, metadata.skjemadel, skjema.orgnr, subjectHandler.getUserID()) }
+            ?.let { prefyllFraMotpartsDel(skjema, it) }
         skjema.skjemaDefinisjonVersjon = aktivVersjon
         skjema.endretAv = subjectHandler.getUserID()
         skjemaRepository.save(skjema)
@@ -1045,3 +1062,4 @@ class UtsendtArbeidstakerService(
 
 
 }
+

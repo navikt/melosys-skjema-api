@@ -60,6 +60,7 @@ import no.nav.melosys.skjema.types.common.Språk
 import no.nav.melosys.skjema.types.felles.Ansettelsesform
 import no.nav.melosys.skjema.types.felles.LandKode
 import no.nav.melosys.skjema.types.felles.NorskVirksomhet
+import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
 import no.nav.melosys.skjema.types.felles.NorskeOgUtenlandskeVirksomheter
 import no.nav.melosys.skjema.types.felles.NorskeOgUtenlandskeVirksomheterMedAnsettelsesform
 import no.nav.melosys.skjema.types.felles.PeriodeDto
@@ -79,16 +80,16 @@ val etAnnetKorrektSyntetiskFnr = "10908012327" // SIRI SANSEN (mock)
 
 val korrektSyntetiskOrgnr = "312587963"
 
+fun altinnTilgangMedDefaultVerdier() = AltinnTilgang(
+    orgnr = korrektSyntetiskOrgnr,
+    navn = "Test Org",
+    organisasjonsform = "AS",
+    altinn3Tilganger = setOf("test-fager", "annen-rolle")
+)
+
 fun altinnTilgangerResponseMedDefaultVerdier() = AltinnTilgangerResponse(
     isError = false,
-    hierarki = listOf(
-        AltinnTilgang(
-            orgnr = korrektSyntetiskOrgnr,
-            navn = "Test Org",
-            organisasjonsform = "AS",
-            altinn3Tilganger = setOf("test-fager", "annen-rolle")
-        )
-    ),
+    hierarki = listOf(altinnTilgangMedDefaultVerdier()),
     tilgangTilOrgNr = mapOf(
         "test-fager" to setOf(korrektSyntetiskOrgnr, korrektSyntetiskOrgnr),
         "annen-rolle" to setOf(korrektSyntetiskOrgnr)
@@ -401,6 +402,15 @@ fun simpleOrganisasjonDtoMedDefaultVerdier(
 ) = SimpleOrganisasjonDto(
     orgnr = orgnr,
     navn = navn
+)
+
+fun organisasjonMedJuridiskEnhetDtoMedDefaultVerdier() = OrganisasjonMedJuridiskEnhetDto(
+    organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(),
+    juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(navn = "Test Juridisk Enhet AS"),
+    erUnderenhet = true,
+    erStatligArbeidsgiver = false,
+    erNorskregistrertUtenlandskForetak = false,
+    antallAnsatte = 50
 )
 
 fun opprettUtsendtArbeidstakerSoknadRequestMedDefaultVerdier(

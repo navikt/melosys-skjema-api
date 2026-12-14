@@ -31,21 +31,29 @@ class AaregService(
     }
 
     /**
-     * Organisasjonsnummeret til opplysningspliktig (juridisk enhet) for hvert ordinære, maritime eller
-     * frilanserarbeidsforhold som er aktivt i dag, uten duplikater. Arbeidsforhold der opplysningspliktig er en person,
-     * er ikke med.
+     * Organisasjonsnummeret til arbeidsstedet (underenheten) for hvert ordinære, maritime eller
+     * frilanserarbeidsforhold som er aktivt i dag eller starter i fremtiden, uten duplikater.
+     * Avsluttede arbeidsforhold, arbeidsforhold uten ansettelsesperiode og arbeidssteder som er personer er ikke med.
      */
-    fun hentOpplysningspliktigeForAktiveArbeidsforhold(fnr: String): List<String> {
-        val iDag = LocalDate.now().let { PeriodeDto(it, it) }
+    fun hentArbeidsstederForAktiveOgFremtidigeArbeidsforhold(fnr: String): List<String> {
+        val iDag = LocalDate.now()
         val orgnumre = aaregClient.hentArbeidsforhold(fnr)
-            .filter { it.erAnsettelse() && it.dekker(iDag) }
-            .mapNotNull { it.opplysningspliktig?.organisasjonsnummer() }
+            .filter { it.erAktivEllerFremtidigAnsettelse(iDag) }
+            .mapNotNull { it.arbeidssted?.organisasjonsnummer() }
             .distinct()
-        log.info { "AAREG: ${orgnumre.size} opplysningspliktige med aktive arbeidsforhold" }
+        log.info { "AAREG: ${orgnumre.size} arbeidssteder med aktive eller fremtidige arbeidsforhold" }
         return orgnumre
     }
 
     private fun Arbeidsforhold.erAnsettelse(): Boolean = type?.kode in ANSATTE_ARBEIDSFORHOLDTYPER
+
+    private fun Arbeidsforhold.erAktivEllerFremtidigAnsettelse(iDag: LocalDate): Boolean {
+        if (!erAnsettelse()) return false
+
+        val periode = ansettelsesperiode ?: return false
+        val sluttdato = periode.sluttdato ?: return true
+        return !sluttdato.isBefore(iDag)
+    }
 
     private fun List<Arbeidsforhold>.typer(): Map<String?, Int> = groupingBy { it.type?.kode }.eachCount()
 

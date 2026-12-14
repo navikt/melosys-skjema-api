@@ -34,6 +34,7 @@ import no.nav.melosys.skjema.integrasjon.repr.ReprService
 import no.nav.melosys.skjema.korrektSyntetiskFnr
 import no.nav.melosys.skjema.korrektSyntetiskOrgnr
 import no.nav.melosys.skjema.norskeOgUtenlandskeVirksomheterMedDefaultVerdier
+import no.nav.melosys.skjema.organisasjonMedJuridiskEnhetDtoMedDefaultVerdier
 import no.nav.melosys.skjema.paLandDtoMedDefaultVerdier
 import no.nav.melosys.skjema.repository.InnsendingRepository
 import no.nav.melosys.skjema.repository.SkjemaRepository
@@ -57,7 +58,6 @@ import no.nav.melosys.skjema.types.felles.LandKode
 import no.nav.melosys.skjema.types.felles.PeriodeDto
 import no.nav.melosys.skjema.types.felles.NorskeOgUtenlandskeVirksomheter
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.AaregSjekkResponse
-import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.UtsendingsperiodeOgLandDto
 import no.nav.melosys.skjema.utsendingsperiodeOgLandDtoMedDefaultVerdier
 import no.nav.melosys.skjema.utenlandsoppdragetDtoMedDefaultVerdier
@@ -152,6 +152,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
             )
         } returns "test-beskjed-id"
         every { eregService.organisasjonsnummerEksisterer(any()) } returns true
+        every { eregService.erUnderenhet(any()) } returns true
     }
 
     @Test
@@ -199,12 +200,10 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
             )
         )
         every { eregService.hentOrganisasjonMedJuridiskEnhet(skjema.orgnr) } returns
-            OrganisasjonMedJuridiskEnhetDto(
+            organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
                 organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = skjema.orgnr, navn = "Oppdatert navn"),
                 juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777"),
-                erStatligArbeidsgiver = true,
-                erNorskregistrertUtenlandskForetak = false,
-                antallAnsatte = 50
+                erStatligArbeidsgiver = true
             )
         val token = createTokenForUser(skjema.fnr)
 

@@ -3,12 +3,16 @@ package no.nav.melosys.skjema.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.melosys.skjema.integrasjon.altinn.ArbeidsgiverAltinnTilgangerClient
 import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgang
-import no.nav.melosys.skjema.integrasjon.altinn.dto.OrganisasjonMedTilgang
+import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgangerResponse
 import no.nav.melosys.skjema.types.felles.OrganisasjonDto
+import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 
 private val log = KotlinLogging.logger { }
+
+/** Organisasjonsformene til underenheter i Enhetsregisteret: bedrift og annen aktivitet fra foretak. */
+private val UNDERENHET_ORGANISASJONSFORMER = setOf("BEDR", "AAFY")
 
 @Service
 class AltinnService(
@@ -16,73 +20,53 @@ class AltinnService(
     @param:Value("\${altinn.ressurs}") private val altinnRessurs: String
 ) {
 
+    /**
+     * Henter alle organisasjoner brukeren har tilgang til i Altinn, på alle nivåer i hierarkiet.
+     */
     fun hentBrukersTilganger(): List<OrganisasjonDto> {
         log.info { "Henter brukers tilganger fra Altinn" }
 
         return try {
-            val response = arbeidsgiverAltinnTilgangerClient.hentTilganger()
-            val organisasjoner = finnOrganisasjonerMedRessurs(response, altinnRessurs)
-            
-            organisasjoner.map { org ->
-                OrganisasjonDto(
-                    orgnr = org.orgnr,
-                    navn = org.navn,
-                    organisasjonsform = org.organisasjonsform
-                )
-            }
+            finnOrganisasjonerMedRessurs(arbeidsgiverAltinnTilgangerClient.hentTilganger(), altinnRessurs)
         } catch (e: Exception) {
             throw RuntimeException("Kunne ikke hente tilganger fra Altinn", e)
         }
     }
 
+    /**
+     * Henter underenhetene brukeren har tilgang til i Altinn. Det er bare underenheter som kan
+     * velges som arbeidsgiver, fordi arbeidstakeren er ansatt i underenheten.
+     */
+    fun hentTilgangerTilUnderenheter(): List<OrganisasjonDto> =
+        hentBrukersTilganger().filter { it.organisasjonsform in UNDERENHET_ORGANISASJONSFORMER }
+
     fun harBrukerTilgang(orgnr: String): Boolean {
         log.info { "Sjekker om bruker har tilgang til organisasjon: $orgnr" }
 
-        val tilganger = hentOrganisasjonerMedTilgang()
+        val tilganger = finnOrganisasjonerMedRessurs(arbeidsgiverAltinnTilgangerClient.hentTilganger(), altinnRessurs)
         return tilganger.any { it.orgnr == orgnr }
-    }
-    
-    private fun hentOrganisasjonerMedTilgang(): List<OrganisasjonMedTilgang> {
-        val response = arbeidsgiverAltinnTilgangerClient.hentTilganger()
-        return finnOrganisasjonerMedRessurs(response, altinnRessurs)
     }
 
     private fun finnOrganisasjonerMedRessurs(
-        response: no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgangerResponse,
+        response: AltinnTilgangerResponse,
         ressurs: String
-    ): List<OrganisasjonMedTilgang> {
-        val organisasjoner = mutableListOf<OrganisasjonMedTilgang>()
+    ): List<OrganisasjonDto> {
+        val orgnrMedRessurs = response.tilgangTilOrgNr[ressurs].orEmpty()
 
-        // Sjekk tilgangTilOrgNr-mappingen for å finne organisasjoner med riktig ressurs
-        response.tilgangTilOrgNr[ressurs]?.forEach { orgnr ->
-            // Finn organisasjonen i hierarkiet
-            finnOrganisasjonIHierarki(response.hierarki, orgnr)?.let { org ->
-                organisasjoner.add(
-                    OrganisasjonMedTilgang(
-                        orgnr = org.orgnr,
-                        navn = org.navn,
-                        organisasjonsform = org.organisasjonsform
-                    )
+        return response.hierarki
+            .flatMap { it.medOverordnetEnhet(overordnetEnhet = null) }
+            .filter { (organisasjon, _) -> organisasjon.orgnr in orgnrMedRessurs }
+            .distinctBy { (organisasjon, _) -> organisasjon.orgnr }
+            .map { (organisasjon, overordnetEnhet) ->
+                OrganisasjonDto(
+                    orgnr = organisasjon.orgnr,
+                    navn = organisasjon.navn,
+                    organisasjonsform = organisasjon.organisasjonsform,
+                    overordnetEnhet = overordnetEnhet?.let { SimpleOrganisasjonDto(orgnr = it.orgnr, navn = it.navn) }
                 )
             }
-        }
-
-        return organisasjoner
     }
 
-    private fun finnOrganisasjonIHierarki(
-        hierarki: List<AltinnTilgang>,
-        orgnr: String
-    ): AltinnTilgang? {
-        for (org in hierarki) {
-            if (org.orgnr == orgnr) {
-                return org
-            }
-            // Søk rekursivt i underenheter
-            finnOrganisasjonIHierarki(org.underenheter, orgnr)?.let {
-                return it
-            }
-        }
-        return null
-    }
+    private fun AltinnTilgang.medOverordnetEnhet(overordnetEnhet: AltinnTilgang?): List<Pair<AltinnTilgang, AltinnTilgang?>> =
+        listOf(this to overordnetEnhet) + underenheter.flatMap { it.medOverordnetEnhet(overordnetEnhet = this) }
 }

@@ -11,8 +11,10 @@ import no.nav.melosys.skjema.inngaarIJuridiskEnhetMedDefaultVerdier
 import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.ereg.dto.toSimpleOrganisasjonDto
 import no.nav.melosys.skjema.juridiskEnhetMedDefaultVerdier
+import no.nav.melosys.skjema.korrektSyntetiskOrgnr
 import no.nav.melosys.skjema.service.RateLimitOperationType
 import no.nav.melosys.skjema.service.RateLimiterService
+import no.nav.melosys.skjema.simpleOrganisasjonDtoMedDefaultVerdier
 import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
 import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import no.nav.melosys.skjema.virksomhetMedDefaultVerdier
@@ -61,6 +63,7 @@ class EregControllerIntegrationTest : ApiTestBase() {
         val expected = OrganisasjonMedJuridiskEnhetDto(
             organisasjon = virksomhet.toSimpleOrganisasjonDto(),
             juridiskEnhet = juridiskEnhet.toSimpleOrganisasjonDto(),
+            erUnderenhet = true,
             erStatligArbeidsgiver = false,
             erNorskregistrertUtenlandskForetak = false,
             antallAnsatte = 50
@@ -112,6 +115,35 @@ class EregControllerIntegrationTest : ApiTestBase() {
             }
     }
 
+    @Test
+    fun `GET underenheter skal returnere underenhetene til organisasjonen`() {
+        clearMocks(eregService, rateLimiterService)
+
+        val hovedenhetOrgnr = korrektSyntetiskOrgnr
+        val underenheter = listOf(
+            simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "222222222", navn = "Bergen"),
+            simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "333333333", navn = "Tromsø")
+        )
+
+        every { rateLimiterService.isRateLimited(any(), any()) } returns false
+        every { eregService.hentUnderenheter(hovedenhetOrgnr) } returns underenheter
+
+        val accessToken = mockOAuth2Server.getToken(
+            claims = mapOf("pid" to "12345678901")
+        )
+
+        webTestClient.get()
+            .uri("/api/ereg/organisasjon/$hovedenhetOrgnr/underenheter")
+            .header("Authorization", "Bearer $accessToken")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus().isOk
+            .expectBody<List<SimpleOrganisasjonDto>>()
+            .consumeWith { response ->
+                response.responseBody shouldBe underenheter
+            }
+    }
+
     @ParameterizedTest
     @MethodSource("rateLimitEndpoints")
     fun `GET organisasjon skal returnere 429 når rate limit er overskredet`(uri: String) {
@@ -136,6 +168,7 @@ class EregControllerIntegrationTest : ApiTestBase() {
 
     fun rateLimitEndpoints(): Stream<String> = Stream.of(
         "/api/ereg/organisasjon-med-juridisk-enhet/889640782",
-        "/api/ereg/organisasjon/889640782"
+        "/api/ereg/organisasjon/889640782",
+        "/api/ereg/organisasjon/889640782/underenheter"
     )
 }

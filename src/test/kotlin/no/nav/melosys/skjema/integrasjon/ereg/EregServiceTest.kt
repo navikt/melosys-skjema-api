@@ -5,13 +5,20 @@ import io.mockk.mockk
 import no.nav.melosys.skjema.inngaarIJuridiskEnhetMedDefaultVerdier
 import java.time.LocalDate
 import no.nav.melosys.skjema.integrasjon.ereg.dto.Ansatte
+import no.nav.melosys.skjema.integrasjon.ereg.dto.BestaarAvOrganisasjonsledd
+import no.nav.melosys.skjema.integrasjon.ereg.dto.Bruksperiode
+import no.nav.melosys.skjema.integrasjon.ereg.dto.DriverVirksomhet
 import no.nav.melosys.skjema.integrasjon.ereg.dto.Gyldighetsperiode
 import no.nav.melosys.skjema.integrasjon.ereg.dto.JuridiskEnhetDetaljer
+import no.nav.melosys.skjema.integrasjon.ereg.dto.Navn
 import no.nav.melosys.skjema.integrasjon.ereg.dto.OrganisasjonDetaljer
 import no.nav.melosys.skjema.integrasjon.ereg.dto.toSimpleOrganisasjonDto
 import no.nav.melosys.skjema.integrasjon.ereg.exception.OrganisasjonEksistererIkkeException
 import no.nav.melosys.skjema.juridiskEnhetMedDefaultVerdier
+import no.nav.melosys.skjema.korrektSyntetiskOrgnr
+import no.nav.melosys.skjema.organisasjonsleddMedDefaultVerdier
 import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
+import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import no.nav.melosys.skjema.virksomhetMedDefaultVerdier
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -43,6 +50,7 @@ class EregServiceTest {
             OrganisasjonMedJuridiskEnhetDto(
                 organisasjon = virksomhet.toSimpleOrganisasjonDto(),
                 juridiskEnhet = juridiskEnhet.toSimpleOrganisasjonDto(),
+                erUnderenhet = true,
                 erStatligArbeidsgiver = false,
                 erNorskregistrertUtenlandskForetak = false,
                 antallAnsatte = 12
@@ -162,4 +170,79 @@ class EregServiceTest {
         assertThat(result).isFalse()
     }
 
+    private fun driverVirksomhet(
+        orgnr: String,
+        navn: String,
+        bruksperiode: Bruksperiode? = null,
+        gyldighetsperiode: Gyldighetsperiode? = null
+    ) = DriverVirksomhet(
+        organisasjonsnummer = orgnr,
+        navn = Navn(sammensattnavn = navn),
+        bruksperiode = bruksperiode,
+        gyldighetsperiode = gyldighetsperiode
+    )
+
+    @Test
+    fun `hentUnderenheter returnerer gjeldende underenheter til juridisk enhet sortert på navn`() {
+        val juridiskEnhet = juridiskEnhetMedDefaultVerdier().copy(
+            organisasjonsnummer = "111111111",
+            driverVirksomheter = listOf(
+                driverVirksomhet("333333333", "Tromsø"),
+                driverVirksomhet("222222222", "Bergen"),
+                driverVirksomhet("444444444", "Nedlagt", gyldighetsperiode = Gyldighetsperiode(tom = LocalDate.now().minusDays(1))),
+                driverVirksomhet("555555555", "Historisk", bruksperiode = Bruksperiode(tom = "2021-01-01"))
+            )
+        )
+        every { eregClient.hentOrganisasjon("111111111", inkluderHierarki = true) } returns juridiskEnhet
+
+        assertThat(eregService.hentUnderenheter("111111111")).containsExactly(
+            SimpleOrganisasjonDto(orgnr = "222222222", navn = "Bergen"),
+            SimpleOrganisasjonDto(orgnr = "333333333", navn = "Tromsø")
+        )
+    }
+
+    @Test
+    fun `hentUnderenheter følger organisasjonsledd ned til underenhetene`() {
+        val departement = juridiskEnhetMedDefaultVerdier().copy(
+            organisasjonsnummer = "111111111",
+            bestaarAvOrganisasjonsledd = listOf(
+                BestaarAvOrganisasjonsledd(organisasjonsledd = organisasjonsleddMedDefaultVerdier().copy(organisasjonsnummer = "222222222"))
+            )
+        )
+        val direktorat = organisasjonsleddMedDefaultVerdier().copy(
+            organisasjonsnummer = "222222222",
+            driverVirksomheter = listOf(driverVirksomhet("333333333", "Direktoratet avd. Bergen")),
+            organisasjonsleddUnder = listOf(
+                BestaarAvOrganisasjonsledd(organisasjonsledd = organisasjonsleddMedDefaultVerdier().copy(organisasjonsnummer = "444444444"))
+            )
+        )
+        val etat = organisasjonsleddMedDefaultVerdier().copy(
+            organisasjonsnummer = "444444444",
+            driverVirksomheter = listOf(driverVirksomhet("555555555", "Etaten avd. Tromsø"))
+        )
+        every { eregClient.hentOrganisasjon("111111111", inkluderHierarki = true) } returns departement
+        every { eregClient.hentOrganisasjon("222222222", inkluderHierarki = true) } returns direktorat
+        every { eregClient.hentOrganisasjon("444444444", inkluderHierarki = true) } returns etat
+
+        assertThat(eregService.hentUnderenheter("111111111").map { it.orgnr })
+            .containsExactly("333333333", "555555555")
+    }
+
+    @Test
+    fun `hentUnderenheter returnerer tom liste for en underenhet`() {
+        every { eregClient.hentOrganisasjon(korrektSyntetiskOrgnr, inkluderHierarki = true) } returns virksomhetMedDefaultVerdier()
+
+        assertThat(eregService.hentUnderenheter(korrektSyntetiskOrgnr)).isEmpty()
+    }
+
+    @Test
+    fun `erUnderenhet er bare sann for virksomheter`() {
+        every { eregClient.hentOrganisasjon("111111111") } returns virksomhetMedDefaultVerdier()
+        every { eregClient.hentOrganisasjon("222222222") } returns juridiskEnhetMedDefaultVerdier()
+        every { eregClient.hentOrganisasjon("333333333") } returns organisasjonsleddMedDefaultVerdier()
+
+        assertThat(eregService.erUnderenhet("111111111")).isTrue()
+        assertThat(eregService.erUnderenhet("222222222")).isFalse()
+        assertThat(eregService.erUnderenhet("333333333")).isFalse()
+    }
 }

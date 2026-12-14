@@ -7,9 +7,12 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import no.nav.melosys.skjema.altinnTilgangMedDefaultVerdier
+import no.nav.melosys.skjema.altinnTilgangerResponseMedDefaultVerdier
 import no.nav.melosys.skjema.integrasjon.altinn.ArbeidsgiverAltinnTilgangerClient
 import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgang
 import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgangerResponse
+import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 
 class AltinnServiceTest : FunSpec({
     
@@ -154,5 +157,71 @@ class AltinnServiceTest : FunSpec({
         result[0].orgnr shouldBe "222222222"
         result[0].navn shouldBe "Underenhet"
         result[0].organisasjonsform shouldBe "BEDR"
+        result[0].overordnetEnhet shouldBe SimpleOrganisasjonDto(orgnr = "111111111", navn = "Hovedorg")
+    }
+
+    context("hentTilgangerTilUnderenheter") {
+        val departementOrgnr = "111111111"
+        val direktoratOrgnr = "222222222"
+        val direktoratAvdelingOrgnr = "333333333"
+        val enkeltpersonforetakOrgnr = "444444444"
+        val enkeltpersonforetakAktivitetOrgnr = "555555555"
+        val underenhetUtenTilgangOrgnr = "666666666"
+
+        val response = altinnTilgangerResponseMedDefaultVerdier().copy(
+            hierarki = listOf(
+                altinnTilgangMedDefaultVerdier().copy(
+                    orgnr = departementOrgnr,
+                    organisasjonsform = "STAT",
+                    underenheter = listOf(
+                        altinnTilgangMedDefaultVerdier().copy(
+                            orgnr = direktoratOrgnr,
+                            organisasjonsform = "ORGL",
+                            underenheter = listOf(
+                                altinnTilgangMedDefaultVerdier().copy(orgnr = direktoratAvdelingOrgnr, organisasjonsform = "BEDR")
+                            )
+                        )
+                    )
+                ),
+                altinnTilgangMedDefaultVerdier().copy(
+                    orgnr = enkeltpersonforetakOrgnr,
+                    organisasjonsform = "ENK",
+                    underenheter = listOf(
+                        altinnTilgangMedDefaultVerdier().copy(orgnr = enkeltpersonforetakAktivitetOrgnr, organisasjonsform = "AAFY"),
+                        altinnTilgangMedDefaultVerdier().copy(orgnr = underenhetUtenTilgangOrgnr, organisasjonsform = "BEDR")
+                    )
+                )
+            ),
+            tilgangTilOrgNr = mapOf(
+                altinnRessurs to setOf(
+                    departementOrgnr,
+                    direktoratOrgnr,
+                    direktoratAvdelingOrgnr,
+                    enkeltpersonforetakOrgnr,
+                    enkeltpersonforetakAktivitetOrgnr
+                )
+            )
+        )
+
+        test("skal bare returnere underenheter brukeren har tilgang til, med enheten rett over") {
+            every { mockClient.hentTilganger(null) } returns response
+
+            service.hentTilgangerTilUnderenheter().map { it.orgnr to it.overordnetEnhet?.orgnr } shouldBe listOf(
+                direktoratAvdelingOrgnr to direktoratOrgnr,
+                enkeltpersonforetakAktivitetOrgnr to enkeltpersonforetakOrgnr
+            )
+        }
+
+        test("hentBrukersTilganger skal fortsatt returnere alle nivåer") {
+            every { mockClient.hentTilganger(null) } returns response
+
+            service.hentBrukersTilganger().map { it.orgnr } shouldBe listOf(
+                departementOrgnr,
+                direktoratOrgnr,
+                direktoratAvdelingOrgnr,
+                enkeltpersonforetakOrgnr,
+                enkeltpersonforetakAktivitetOrgnr
+            )
+        }
     }
 })
