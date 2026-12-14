@@ -24,18 +24,18 @@ import no.nav.melosys.skjema.integrasjon.repr.ReprService
 import no.nav.melosys.skjema.korrektSyntetiskFnr
 import no.nav.melosys.skjema.korrektSyntetiskOrgnr
 import no.nav.melosys.skjema.m2mTokenWithReadSkjemaDataAccess
+import no.nav.melosys.skjema.organisasjonMedJuridiskEnhetDtoMedDefaultVerdier
 import no.nav.melosys.skjema.repository.InnsendingRepository
 import no.nav.melosys.skjema.repository.SkjemaRepository
 import no.nav.melosys.skjema.service.AltinnService
 import no.nav.melosys.skjema.service.NotificationService
+import no.nav.melosys.skjema.simpleOrganisasjonDtoMedDefaultVerdier
 import no.nav.melosys.skjema.skjemaMedDefaultVerdier
 import no.nav.melosys.skjema.tilleggsopplysningerDtoMedDefaultVerdier
 import no.nav.melosys.skjema.types.SkjemaData
 import no.nav.melosys.skjema.types.SkjemaInnsendtKvittering
 import no.nav.melosys.skjema.types.SkjemaType
 import no.nav.melosys.skjema.types.common.SkjemaStatus
-import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
-import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import no.nav.melosys.skjema.types.m2m.UtsendtArbeidstakerSkjemaM2MDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.OpprettUtsendtArbeidstakerSoknadResponse
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.Representasjonstype
@@ -215,16 +215,13 @@ class UtsendtArbeidstakerKoblingPdfReproIntegrationTest : ApiTestBase() {
 
     @Test
     fun `arbeidstakers del beholder underenheten fra motpart-CTA gjennom kobling og PDF`() {
-        val underenhet = SimpleOrganisasjonDto(korrektSyntetiskOrgnr, "Fjellkjeden avd. Bergen")
-        val juridiskEnhet = SimpleOrganisasjonDto("999888777", "Fjellkjeden AS")
-        every { eregService.hentOrganisasjonMedJuridiskEnhet(underenhet.orgnr) } returns OrganisasjonMedJuridiskEnhetDto(
-            organisasjon = underenhet,
-            juridiskEnhet = juridiskEnhet,
-            erUnderenhet = true,
-            erStatligArbeidsgiver = false,
-            erNorskregistrertUtenlandskForetak = false,
-            antallAnsatte = 50
-        )
+        val underenhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = korrektSyntetiskOrgnr, navn = "Fjellkjeden avd. Bergen")
+        val juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777", navn = "Fjellkjeden AS")
+        every { eregService.hentOrganisasjonMedJuridiskEnhet(underenhet.orgnr) } returns
+            organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
+                organisasjon = underenhet,
+                juridiskEnhet = juridiskEnhet
+            )
         every { aaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
         val arbeidsgiverDel = skjemaRepository.save(
             skjemaMedDefaultVerdier(

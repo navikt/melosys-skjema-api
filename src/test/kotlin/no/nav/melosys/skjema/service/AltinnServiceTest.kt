@@ -7,6 +7,8 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import no.nav.melosys.skjema.altinnTilgangMedDefaultVerdier
+import no.nav.melosys.skjema.altinnTilgangerResponseMedDefaultVerdier
 import no.nav.melosys.skjema.integrasjon.altinn.ArbeidsgiverAltinnTilgangerClient
 import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgang
 import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgangerResponse
@@ -159,54 +161,67 @@ class AltinnServiceTest : FunSpec({
     }
 
     context("hentTilgangerTilUnderenheter") {
-        val response = AltinnTilgangerResponse(
-            isError = false,
+        val departementOrgnr = "111111111"
+        val direktoratOrgnr = "222222222"
+        val direktoratAvdelingOrgnr = "333333333"
+        val enkeltpersonforetakOrgnr = "444444444"
+        val enkeltpersonforetakAktivitetOrgnr = "555555555"
+        val underenhetUtenTilgangOrgnr = "666666666"
+
+        val response = altinnTilgangerResponseMedDefaultVerdier().copy(
             hierarki = listOf(
-                AltinnTilgang(
-                    orgnr = "111111111",
-                    navn = "Departementet",
+                altinnTilgangMedDefaultVerdier().copy(
+                    orgnr = departementOrgnr,
                     organisasjonsform = "STAT",
                     underenheter = listOf(
-                        AltinnTilgang(
-                            orgnr = "222222222",
-                            navn = "Direktoratet",
+                        altinnTilgangMedDefaultVerdier().copy(
+                            orgnr = direktoratOrgnr,
                             organisasjonsform = "ORGL",
                             underenheter = listOf(
-                                AltinnTilgang(orgnr = "333333333", navn = "Direktoratet avd. Bergen", organisasjonsform = "BEDR")
+                                altinnTilgangMedDefaultVerdier().copy(orgnr = direktoratAvdelingOrgnr, organisasjonsform = "BEDR")
                             )
                         )
                     )
                 ),
-                AltinnTilgang(
-                    orgnr = "444444444",
-                    navn = "Foretaket ENK",
+                altinnTilgangMedDefaultVerdier().copy(
+                    orgnr = enkeltpersonforetakOrgnr,
                     organisasjonsform = "ENK",
                     underenheter = listOf(
-                        AltinnTilgang(orgnr = "555555555", navn = "Foretaket ENK", organisasjonsform = "AAFY"),
-                        AltinnTilgang(orgnr = "666666666", navn = "Uten tilgang", organisasjonsform = "BEDR")
+                        altinnTilgangMedDefaultVerdier().copy(orgnr = enkeltpersonforetakAktivitetOrgnr, organisasjonsform = "AAFY"),
+                        altinnTilgangMedDefaultVerdier().copy(orgnr = underenhetUtenTilgangOrgnr, organisasjonsform = "BEDR")
                     )
                 )
             ),
             tilgangTilOrgNr = mapOf(
-                "test-fager" to setOf("111111111", "222222222", "333333333", "444444444", "555555555")
-            ),
-            orgNrTilTilganger = emptyMap()
+                altinnRessurs to setOf(
+                    departementOrgnr,
+                    direktoratOrgnr,
+                    direktoratAvdelingOrgnr,
+                    enkeltpersonforetakOrgnr,
+                    enkeltpersonforetakAktivitetOrgnr
+                )
+            )
         )
 
         test("skal bare returnere underenheter brukeren har tilgang til, med enheten rett over") {
             every { mockClient.hentTilganger(null) } returns response
 
             service.hentTilgangerTilUnderenheter().map { it.orgnr to it.overordnetEnhet?.orgnr } shouldBe listOf(
-                "333333333" to "222222222",
-                "555555555" to "444444444"
+                direktoratAvdelingOrgnr to direktoratOrgnr,
+                enkeltpersonforetakAktivitetOrgnr to enkeltpersonforetakOrgnr
             )
         }
 
         test("hentBrukersTilganger skal fortsatt returnere alle nivåer") {
             every { mockClient.hentTilganger(null) } returns response
 
-            service.hentBrukersTilganger().map { it.orgnr } shouldBe
-                listOf("111111111", "222222222", "333333333", "444444444", "555555555")
+            service.hentBrukersTilganger().map { it.orgnr } shouldBe listOf(
+                departementOrgnr,
+                direktoratOrgnr,
+                direktoratAvdelingOrgnr,
+                enkeltpersonforetakOrgnr,
+                enkeltpersonforetakAktivitetOrgnr
+            )
         }
     }
 })

@@ -25,9 +25,9 @@ import no.nav.melosys.skjema.featuretoggle.ToggleNavn
 import no.nav.melosys.skjema.integrasjon.aareg.AaregService
 import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.repr.ReprService
-import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
 import no.nav.melosys.skjema.korrektSyntetiskFnr
 import no.nav.melosys.skjema.opprettUtsendtArbeidstakerSoknadRequestMedDefaultVerdier
+import no.nav.melosys.skjema.organisasjonMedJuridiskEnhetDtoMedDefaultVerdier
 import no.nav.melosys.skjema.personDtoMedDefaultVerdier
 import no.nav.melosys.skjema.repository.InnsendingRepository
 import no.nav.melosys.skjema.repository.SkjemaRepository
@@ -112,15 +112,8 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
         every { mockSkjemaRepository.findByIdForUpdate(any()) } answers {
             mockSkjemaRepository.findById(firstArg()).orElse(null)
         }
-        // Default: EregService returnerer juridisk enhet
-        every { mockEregService.hentOrganisasjonMedJuridiskEnhet(any()) } returns OrganisasjonMedJuridiskEnhetDto(
-            organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(),
-            juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777", navn = "Juridisk Enhet AS"),
-            erUnderenhet = true,
-            erStatligArbeidsgiver = false,
-            erNorskregistrertUtenlandskForetak = false,
-            antallAnsatte = 50
-        )
+        every { mockEregService.hentOrganisasjonMedJuridiskEnhet(any()) } returns
+            organisasjonMedJuridiskEnhetDtoMedDefaultVerdier()
         // Default: Ingen kobling
         every { mockUtsendtArbeidstakerSkjemaKoblingService.finnOgKobl(any()) } returns KoblingsResultat(kobletSkjemaId = null, erstatterSkjemaId = null)
     }
@@ -318,10 +311,11 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
 
     context("opprettUtsendtArbeidstakerSoknad fra arbeidsgivers del") {
         val kildeId = UUID.randomUUID()
+        val arbeidsgiversJuridiskeEnhetOrgnr = "999888777"
 
         fun arbeidsgiversDel(
             fnr: String = korrektSyntetiskFnr,
-            juridiskEnhetOrgnr: String = "999888777",
+            juridiskEnhetOrgnr: String = arbeidsgiversJuridiskeEnhetOrgnr,
             status: SkjemaStatus = SkjemaStatus.SENDT,
             skjemadel: Skjemadel = Skjemadel.ARBEIDSGIVERS_DEL
         ) = skjemaMedDefaultVerdier(
@@ -350,6 +344,10 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             every { mockSubjectHandler.getUserID() } returns korrektSyntetiskFnr
             every { mockSkjemaRepository.save(capture(lagret)) } returns skjemaMedDefaultVerdier(id = UUID.randomUUID())
             every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
+            every { mockEregService.hentOrganisasjonMedJuridiskEnhet(testArbeidsgiver.orgnr) } returns
+                organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
+                    juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = arbeidsgiversJuridiskeEnhetOrgnr)
+                )
         }
 
         test("skal prefylle fra og validere mot arbeidsgivers del under samme juridiske enhet") {
@@ -884,14 +882,11 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             every { mockSubjectHandler.getUserID() } returns korrektSyntetiskFnr
             every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(kilde)
             every { mockSkjemaRepository.save(capture(lagret)) } returns skjemaMedDefaultVerdier(id = UUID.randomUUID())
-            every { mockEregService.hentOrganisasjonMedJuridiskEnhet(any()) } returns OrganisasjonMedJuridiskEnhetDto(
-                organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(),
-                juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = juridiskEnhetOrgnr),
-                erUnderenhet = true,
-                erStatligArbeidsgiver = true,
-                erNorskregistrertUtenlandskForetak = false,
-                antallAnsatte = 50
-            )
+            every { mockEregService.hentOrganisasjonMedJuridiskEnhet(any()) } returns
+                organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
+                    juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = juridiskEnhetOrgnr),
+                    erStatligArbeidsgiver = true
+                )
             every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
 
             service.opprettUtsendtArbeidstakerSoknad(
@@ -952,10 +947,9 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             every { mockSkjemaRepository.save(any()) } answers { firstArg() }
             every { mockSkjemaDefinisjonService.hentAktivVersjon(SkjemaType.UTSENDT_ARBEIDSTAKER) } returns "2"
             every { mockEregService.hentOrganisasjonMedJuridiskEnhet(skjema.orgnr) } returns
-                OrganisasjonMedJuridiskEnhetDto(
+                organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
                     organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(navn = "Nytt navn"),
                     juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "999888777"),
-                    erUnderenhet = true,
                     erStatligArbeidsgiver = true,
                     erNorskregistrertUtenlandskForetak = true,
                     antallAnsatte = 7
@@ -976,6 +970,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
         }
 
         test("skal legge inn startverdiene fra motparten på nytt etter reinitialisering") {
+            val juridiskEnhetOrgnr = "999888777"
             val kildeId = UUID.randomUUID()
             val kilde = skjemaMedDefaultVerdier(
                 id = kildeId,
@@ -987,7 +982,7 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                 metadata = utsendtArbeidstakerMetadataMedDefaultVerdier(
                     representasjonstype = Representasjonstype.ARBEIDSGIVER,
                     skjemadel = Skjemadel.ARBEIDSGIVERS_DEL,
-                    juridiskEnhetOrgnr = "999888777"
+                    juridiskEnhetOrgnr = juridiskEnhetOrgnr
                 )
             )
             val skjemaId = UUID.randomUUID()
@@ -1008,6 +1003,10 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
             every { mockSkjemaRepository.findById(kildeId) } returns Optional.of(kilde)
             every { mockSkjemaRepository.save(any()) } answers { firstArg() }
             every { mockAaregService.harArbeidsforhold(any(), any(), any(), any()) } returns true
+            every { mockEregService.hentOrganisasjonMedJuridiskEnhet(skjema.orgnr) } returns
+                organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
+                    juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = juridiskEnhetOrgnr)
+                )
 
             val resultat = service.hentSkjema(skjemaId, "2")
 

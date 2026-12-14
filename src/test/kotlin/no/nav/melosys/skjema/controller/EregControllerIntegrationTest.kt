@@ -11,8 +11,10 @@ import no.nav.melosys.skjema.inngaarIJuridiskEnhetMedDefaultVerdier
 import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.ereg.dto.toSimpleOrganisasjonDto
 import no.nav.melosys.skjema.juridiskEnhetMedDefaultVerdier
+import no.nav.melosys.skjema.korrektSyntetiskOrgnr
 import no.nav.melosys.skjema.service.RateLimitOperationType
 import no.nav.melosys.skjema.service.RateLimiterService
+import no.nav.melosys.skjema.simpleOrganisasjonDtoMedDefaultVerdier
 import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
 import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import no.nav.melosys.skjema.virksomhetMedDefaultVerdier
@@ -117,20 +119,21 @@ class EregControllerIntegrationTest : ApiTestBase() {
     fun `GET underenheter skal returnere underenhetene til organisasjonen`() {
         clearMocks(eregService, rateLimiterService)
 
+        val hovedenhetOrgnr = korrektSyntetiskOrgnr
         val underenheter = listOf(
-            SimpleOrganisasjonDto(orgnr = "222222222", navn = "Bergen"),
-            SimpleOrganisasjonDto(orgnr = "333333333", navn = "Tromsø")
+            simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "222222222", navn = "Bergen"),
+            simpleOrganisasjonDtoMedDefaultVerdier(orgnr = "333333333", navn = "Tromsø")
         )
 
         every { rateLimiterService.isRateLimited(any(), any()) } returns false
-        every { eregService.hentUnderenheter("111111111") } returns underenheter
+        every { eregService.hentUnderenheter(hovedenhetOrgnr) } returns underenheter
 
         val accessToken = mockOAuth2Server.getToken(
             claims = mapOf("pid" to "12345678901")
         )
 
         webTestClient.get()
-            .uri("/api/ereg/organisasjon/111111111/underenheter")
+            .uri("/api/ereg/organisasjon/$hovedenhetOrgnr/underenheter")
             .header("Authorization", "Bearer $accessToken")
             .accept(MediaType.APPLICATION_JSON)
             .exchange()

@@ -13,11 +13,11 @@ import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.pdl.PdlService
 import no.nav.melosys.skjema.korrektSyntetiskFnr
 import no.nav.melosys.skjema.korrektSyntetiskOrgnr
+import no.nav.melosys.skjema.organisasjonMedJuridiskEnhetDtoMedDefaultVerdier
 import no.nav.melosys.skjema.repository.SkjemaRepository
+import no.nav.melosys.skjema.simpleOrganisasjonDtoMedDefaultVerdier
 import no.nav.melosys.skjema.skjemaMedDefaultVerdier
 import no.nav.melosys.skjema.types.common.SkjemaStatus
-import no.nav.melosys.skjema.types.felles.OrganisasjonMedJuridiskEnhetDto
-import no.nav.melosys.skjema.types.felles.SimpleOrganisasjonDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.OpprettUtsendtArbeidstakerSoknadResponse
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.OpprettetVia
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.Representasjonstype
@@ -103,14 +103,11 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
     fun `opprettetVia persisteres ved opprettelse`() {
         every { eregService.organisasjonsnummerEksisterer(korrektSyntetiskOrgnr) } returns true
         every { eregService.erUnderenhet(korrektSyntetiskOrgnr) } returns true
-        every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns OrganisasjonMedJuridiskEnhetDto(
-            organisasjon = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
-            juridiskEnhet = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
-            erUnderenhet = true,
-            erStatligArbeidsgiver = false,
-            erNorskregistrertUtenlandskForetak = false,
-            antallAnsatte = 50
-        )
+        every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns
+            organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
+                organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = korrektSyntetiskOrgnr),
+                juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = korrektSyntetiskOrgnr)
+            )
         every { pdlService.hentNavn(korrektSyntetiskFnr) } returns "Test Testesen"
         val token = mockOAuth2Server.getToken(claims = mapOf("pid" to korrektSyntetiskFnr))
 
@@ -293,14 +290,11 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
     private fun mockOpprettAvhengigheter() {
         every { eregService.organisasjonsnummerEksisterer(korrektSyntetiskOrgnr) } returns true
         every { eregService.erUnderenhet(korrektSyntetiskOrgnr) } returns true
-        every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns OrganisasjonMedJuridiskEnhetDto(
-            organisasjon = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
-            juridiskEnhet = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
-            erUnderenhet = true,
-            erStatligArbeidsgiver = false,
-            erNorskregistrertUtenlandskForetak = false,
-            antallAnsatte = 50
-        )
+        every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns
+            organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
+                organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = korrektSyntetiskOrgnr),
+                juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = korrektSyntetiskOrgnr)
+            )
         every { pdlService.hentNavn(korrektSyntetiskFnr) } returns "Test Testesen"
     }
 
@@ -309,14 +303,11 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
     fun `opprettetVia er ordinaer ved vanlig opprettelse`() {
         every { eregService.organisasjonsnummerEksisterer(korrektSyntetiskOrgnr) } returns true
         every { eregService.erUnderenhet(korrektSyntetiskOrgnr) } returns true
-        every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns OrganisasjonMedJuridiskEnhetDto(
-            organisasjon = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
-            juridiskEnhet = SimpleOrganisasjonDto(orgnr = korrektSyntetiskOrgnr, navn = "Test Arbeidsgiver AS"),
-            erUnderenhet = true,
-            erStatligArbeidsgiver = false,
-            erNorskregistrertUtenlandskForetak = false,
-            antallAnsatte = 50
-        )
+        every { eregService.hentOrganisasjonMedJuridiskEnhet(korrektSyntetiskOrgnr) } returns
+            organisasjonMedJuridiskEnhetDtoMedDefaultVerdier().copy(
+                organisasjon = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = korrektSyntetiskOrgnr),
+                juridiskEnhet = simpleOrganisasjonDtoMedDefaultVerdier(orgnr = korrektSyntetiskOrgnr)
+            )
         every { pdlService.hentNavn(korrektSyntetiskFnr) } returns "Test Testesen"
         val token = mockOAuth2Server.getToken(claims = mapOf("pid" to korrektSyntetiskFnr))
 

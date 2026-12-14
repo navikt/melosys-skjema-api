@@ -7,10 +7,10 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.mockk.clearMocks
 import io.mockk.every
 import no.nav.melosys.skjema.ApiTestBase
+import no.nav.melosys.skjema.altinnTilgangMedDefaultVerdier
 import no.nav.melosys.skjema.altinnTilgangerResponseMedDefaultVerdier
 import no.nav.melosys.skjema.getToken
 import no.nav.melosys.skjema.integrasjon.altinn.ArbeidsgiverAltinnTilgangerClient
-import no.nav.melosys.skjema.integrasjon.altinn.dto.AltinnTilgang
 import no.nav.melosys.skjema.types.felles.OrganisasjonDto
 import no.nav.security.mock.oauth2.MockOAuth2Server
 import org.junit.jupiter.api.Test
@@ -44,13 +44,12 @@ class AltinnControllerIntegrationTest : ApiTestBase() {
 
         val altinnTilgangerResponse = altinnTilgangerResponseMedDefaultVerdier().copy(
             hierarki = listOf(
-                AltinnTilgang(
+                altinnTilgangMedDefaultVerdier().copy(
                     orgnr = juridiskEnhetOrgnr,
-                    navn = "Test Bedrift AS",
                     organisasjonsform = "AS",
                     underenheter = listOf(
-                        AltinnTilgang(orgnr = orgnr1, navn = "Test Bedrift AS avd. Oslo", organisasjonsform = "BEDR"),
-                        AltinnTilgang(orgnr = orgnr2, navn = "Test Bedrift AS avd. Bergen", organisasjonsform = "BEDR")
+                        altinnTilgangMedDefaultVerdier().copy(orgnr = orgnr1, organisasjonsform = "BEDR"),
+                        altinnTilgangMedDefaultVerdier().copy(orgnr = orgnr2, organisasjonsform = "BEDR")
                     )
                 )
             ),
