@@ -25,7 +25,7 @@ class ArbeidsgiverNotifikasjonClient(
     }
 
     fun opprettBeskjed(request: BeskjedRequest): String {
-        log.info { "Oppretter ny beskjed for virksomhet ${request.virksomhetsnummer} med eksternId ${request.eksternId}" }
+        log.info { "Oppretter ny beskjed med eksternId ${request.eksternId}" }
 
         val variables = NyBeskjedVariables(
             request.eksternId,

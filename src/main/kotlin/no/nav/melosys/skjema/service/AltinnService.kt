@@ -36,7 +36,7 @@ class AltinnService(
     }
 
     fun harBrukerTilgang(orgnr: String): Boolean {
-        log.info { "Sjekker om bruker har tilgang til organisasjon: $orgnr" }
+        log.info { "Sjekker om bruker har tilgang til organisasjon" }
 
         val tilganger = hentOrganisasjonerMedTilgang()
         return tilganger.any { it.orgnr == orgnr }

@@ -26,7 +26,7 @@ class EregClient(
     )
     @Cacheable("ereg", key = "#orgnummer + '_' + #inkluderHierarki")
     fun hentOrganisasjon(orgnummer: String, inkluderHierarki: Boolean = false): Organisasjon {
-        log.info { "Henter organisasjon fra EREG: $orgnummer" }
+        log.info { "Henter organisasjon fra EREG" }
 
         return eregRestClient.get()
             .uri { uriBuilder ->
@@ -40,6 +40,6 @@ class EregClient(
                 throw OrganisasjonEksistererIkkeException(orgnummer)
             }
             .body<Organisasjon>()
-            ?: error("Fikk null response fra EREG for orgnummer: $orgnummer")
+            ?: error("Fikk null response fra EREG")
     }
 }

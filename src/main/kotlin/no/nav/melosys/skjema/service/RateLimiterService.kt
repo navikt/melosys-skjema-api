@@ -61,7 +61,7 @@ class RateLimiterService(
 
             // Sjekk om vi er over grensen
             if (requests.size >= maxRequests) {
-                log.warn { "Rate limit overskredet for bruker ${userId.take(3)}*** på operasjon '${operationType.name}'" }
+                log.warn { "Rate limit overskredet på operasjon '${operationType.name}'" }
                 return true
             }
 
