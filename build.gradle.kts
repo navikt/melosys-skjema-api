@@ -78,11 +78,11 @@ dependencies {
     implementation("com.github.ben-manes.caffeine:caffeine")
 
     // PDF generation
-    implementation("io.github.openhtmltopdf:openhtmltopdf-core:1.2.3")
-    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.3")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-core:1.2.4")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.4")
 
     // GCP Cloud Storage for vedlegg
-    implementation("com.google.cloud:google-cloud-storage:2.79.0")
+    implementation("com.google.cloud:google-cloud-storage:2.80.0")
 
     runtimeOnly("org.postgresql:postgresql")
 
