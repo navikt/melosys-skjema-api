@@ -1,7 +1,7 @@
 {
   "type" : "UTSENDT_ARBEIDSTAKER_ARBEIDSTAKERS_DEL",
   "utsendingsperiodeOgLand" : {
-    "utsendelseLand" : "SE",
+    "utsendelseLand" : [ "SE" ],
     "utsendelsePeriode" : {
       "fraDato" : "2026-01-01",
       "tilDato" : "2026-12-31"

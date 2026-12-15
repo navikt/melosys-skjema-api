@@ -47,13 +47,16 @@
     "arbeidsstedType" : "PA_LAND",
     "paLand" : {
       "navnPaVirksomhet" : "Virksomhet",
-      "fastEllerVekslendeArbeidssted" : "FAST",
-      "fastArbeidssted" : {
-        "vegadresse" : "Storgatan",
-        "nummer" : "1",
-        "postkode" : "11122",
-        "bySted" : "Stockholm"
-      },
+      "arbeidssteder" : [ {
+        "land" : "SE",
+        "fastEllerVekslendeArbeidssted" : "FAST",
+        "fastArbeidssted" : {
+          "vegadresse" : "Storgatan",
+          "nummer" : "1",
+          "postkode" : "11122",
+          "bySted" : "Stockholm"
+        }
+      } ],
       "erHjemmekontor" : true
     },
     "offshore" : {
@@ -80,7 +83,7 @@
     }
   },
   "utsendingsperiodeOgLand" : {
-    "utsendelseLand" : "SE",
+    "utsendelseLand" : [ "SE" ],
     "utsendelsePeriode" : {
       "fraDato" : "2026-01-01",
       "tilDato" : "2026-12-31"

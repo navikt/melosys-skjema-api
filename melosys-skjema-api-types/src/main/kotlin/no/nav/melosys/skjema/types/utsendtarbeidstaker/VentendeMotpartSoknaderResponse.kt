@@ -14,7 +14,7 @@ data class VentendeMotpartSoknadDto(
     val arbeidsgiverNavn: String,
     val arbeidsgiverOrgnr: String,
     val utsendingsperiode: PeriodeDto?,
-    val utsendelseLand: LandKode?,
+    val utsendelseLand: List<LandKode>?,
     val innsendtDato: Instant
 )
 

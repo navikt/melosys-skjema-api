@@ -106,7 +106,7 @@ class SkjemaVersjonssjekkIntegrationTest : ApiTestBase() {
         webTestClient.get()
             .uri("/api/skjema/utsendt-arbeidstaker/${skjema.id}")
             .header("Authorization", "Bearer ${token(skjema.fnr)}")
-            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "6")
+            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "7")
             .exchange()
             .expectStatus().isOk
     }
@@ -119,7 +119,7 @@ class SkjemaVersjonssjekkIntegrationTest : ApiTestBase() {
             .exchange()
             .expectStatus().isOk
             .expectBody()
-            .jsonPath("$.aktivVersjon").isEqualTo("6")
+            .jsonPath("$.aktivVersjon").isEqualTo("7")
     }
 
     @Test
@@ -193,7 +193,7 @@ class SkjemaVersjonssjekkIntegrationTest : ApiTestBase() {
             .expectStatus().isOk
     }
 
-    private fun lagreUtkast(skjemaDefinisjonVersjon: String = "6"): Skjema =
+    private fun lagreUtkast(skjemaDefinisjonVersjon: String = "7"): Skjema =
         skjemaRepository.save(
             skjemaMedDefaultVerdier(
                 fnr = korrektSyntetiskFnr,

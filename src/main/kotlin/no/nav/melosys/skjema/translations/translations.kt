@@ -51,7 +51,8 @@ val TRANSLATIONS = ErrorMessageTranslations(
         paLandTranslation = PaLandTranslation(
             maaOppgiFastArbeidssted = "Du må oppgi fast arbeidssted",
             fastArbeidsstedSkalIkkeOppgis = "Fast arbeidssted skal ikke oppgis",
-            hjemmekontorSkalIkkeOppgis = "Hjemmekontor skal ikke oppgis for statlig arbeidsgiver"
+            hjemmekontorSkalIkkeOppgis = "Hjemmekontor skal ikke oppgis for statlig arbeidsgiver",
+            maaOppgiEttArbeidsstedPerLand = "Du må oppgi arbeidssted for hvert land arbeidet skal utføres i"
         ),
         paSkipTranslation = PaSkipTranslation(
             duMaOppgiFlaggland = "Du må oppgi flaggland for skip i internasjonalt farvann",
@@ -86,7 +87,10 @@ val TRANSLATIONS = ErrorMessageTranslations(
             tilleggsopplysningerSkalIkkeOppgis = "Tilleggsopplysninger skal ikke oppgis"
         ),
         utsendingsperiodeOgLandTranslation = UtsendingsperiodeOgLandTranslation(
-            norgeErIkkeGyldigSomUtsendelsesland = "Norge kan ikke velges som utsendelsesland"
+            norgeErIkkeGyldigSomUtsendelsesland = "Norge kan ikke velges som utsendelsesland",
+            maaVelgeMinstEttLand = "Du må velge minst ett land",
+            sammeLandErValgtFlereGanger = "Samme land kan ikke velges flere ganger",
+            bareEttLandKanVelges = "Du kan bare velge ett land"
         ),
         utenlandsoppdragetTranslation = UtenlandsoppdragetTranslation(
             duMaOppgiBegrunnelse = "Du må oppgi begrunnelse for utenlandsoppholdet",
@@ -140,7 +144,8 @@ val TRANSLATIONS = ErrorMessageTranslations(
         paLandTranslation = PaLandTranslation(
             maaOppgiFastArbeidssted = "You must specify fixed workplace",
             fastArbeidsstedSkalIkkeOppgis = "Fixed workplace should not be specified",
-            hjemmekontorSkalIkkeOppgis = "Home office should not be specified for state employers"
+            hjemmekontorSkalIkkeOppgis = "Home office should not be specified for state employers",
+            maaOppgiEttArbeidsstedPerLand = "You must specify a workplace for each country where the work will be carried out"
         ),
         paSkipTranslation = PaSkipTranslation(
             duMaOppgiFlaggland = "You must specify flag country for ship in international waters",
@@ -175,7 +180,10 @@ val TRANSLATIONS = ErrorMessageTranslations(
             tilleggsopplysningerSkalIkkeOppgis = "Additional information should not be provided"
         ),
         utsendingsperiodeOgLandTranslation = UtsendingsperiodeOgLandTranslation(
-            norgeErIkkeGyldigSomUtsendelsesland = "Norway cannot be selected as posting country"
+            norgeErIkkeGyldigSomUtsendelsesland = "Norway cannot be selected as posting country",
+            maaVelgeMinstEttLand = "You must select at least one country",
+            sammeLandErValgtFlereGanger = "The same country cannot be selected more than once",
+            bareEttLandKanVelges = "You can only select one country"
         ),
         utenlandsoppdragetTranslation = UtenlandsoppdragetTranslation(
             duMaOppgiBegrunnelse = "You must provide justification for the stay abroad",

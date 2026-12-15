@@ -12,16 +12,14 @@ import org.springframework.stereotype.Component
 @Component
 class UtsendingsperiodeOgLandValidator {
 
-    fun validate(dto: UtsendingsperiodeOgLandDto?): List<Violation> {
+    /** @param flereLandTillatt Tillater mer enn ett utsendelsesland (statlig arbeidsgiver). */
+    fun validate(dto: UtsendingsperiodeOgLandDto?, flereLandTillatt: Boolean): List<Violation> {
         if (dto == null) return listOf(Violation(
             field = "utsendingsperiodeOgLand",
             translationKey = FELT_ER_PAAKREVD
         ))
 
-        if (dto.utsendelseLand == LandKode.NO) return listOf(Violation(
-            field = UtsendingsperiodeOgLandDto::utsendelseLand.name,
-            translationKey = translationFieldName(UtsendingsperiodeOgLandTranslation::norgeErIkkeGyldigSomUtsendelsesland.name)
-        ))
+        validerUtsendelseLand(dto.utsendelseLand, flereLandTillatt)?.let { return listOf(it) }
 
         PeriodeValidator.validate(
             dto.utsendelsePeriode,
@@ -30,6 +28,20 @@ class UtsendingsperiodeOgLandValidator {
             .takeIf { it.isNotEmpty() }?.let { return it }
 
         return emptyList()
+    }
+
+    private fun validerUtsendelseLand(utsendelseLand: List<LandKode>, flereLandTillatt: Boolean): Violation? {
+        val feilmelding = when {
+            utsendelseLand.isEmpty() -> UtsendingsperiodeOgLandTranslation::maaVelgeMinstEttLand
+            LandKode.NO in utsendelseLand -> UtsendingsperiodeOgLandTranslation::norgeErIkkeGyldigSomUtsendelsesland
+            utsendelseLand.toSet().size != utsendelseLand.size -> UtsendingsperiodeOgLandTranslation::sammeLandErValgtFlereGanger
+            utsendelseLand.size > 1 && !flereLandTillatt -> UtsendingsperiodeOgLandTranslation::bareEttLandKanVelges
+            else -> return null
+        }
+        return Violation(
+            field = UtsendingsperiodeOgLandDto::utsendelseLand.name,
+            translationKey = translationFieldName(feilmelding.name)
+        )
     }
 
     companion object {

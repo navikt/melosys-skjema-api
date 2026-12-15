@@ -56,10 +56,17 @@ data class OmBordPaFlyDto(
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class PaLandDto(
     val navnPaVirksomhet: String,
-    val fastEllerVekslendeArbeidssted: FastEllerVekslendeArbeidssted,
-    val fastArbeidssted: PaLandFastArbeidsstedDto?,
+    /** Ett arbeidssted per land i utsendingsperiodeOgLand.utsendelseLand. */
+    @field:Valid val arbeidssteder: List<PaLandArbeidsstedDto>,
     /** Skal ikke besvares i statsansattflytens arbeidsstedsteg. */
     val erHjemmekontor: Boolean?
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class PaLandArbeidsstedDto(
+    val land: LandKode,
+    val fastEllerVekslendeArbeidssted: FastEllerVekslendeArbeidssted,
+    val fastArbeidssted: PaLandFastArbeidsstedDto?
 )
 
 @JsonInclude(JsonInclude.Include.NON_NULL)

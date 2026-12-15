@@ -135,7 +135,7 @@ class M2MSkjemaControllerIntegrationTest : ApiTestBase() {
         @EnumSource(value = Skjemadel::class, names = ["ARBEIDSGIVERS_DEL", "ARBEIDSTAKERS_DEL"])
         fun `kobler og leverer AG og AT innsendt på hver sin side av et versjonsbytte`(førsteDel: Skjemadel) {
             val periodeOgLand = UtsendingsperiodeOgLandDto(
-                utsendelseLand = LandKode.SE,
+                utsendelseLand = listOf(LandKode.SE),
                 utsendelsePeriode = periodeDtoMedDefaultVerdier()
             )
             fun lagDel(data: SkjemaData, versjon: String): Skjema {
