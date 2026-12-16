@@ -27,7 +27,7 @@ gradle.beforeProject {
 }
 
 val tokenSupportVersion = "6.0.12"
-val mockOAuth2ServerVersion = "7.0.2"
+val mockOAuth2ServerVersion = "8.0.0"
 val kotlinLoggingVersion = "8.0.7"
 val kotestVersion = "6.2.7"
 val mockkVersion = "1.14.13"
