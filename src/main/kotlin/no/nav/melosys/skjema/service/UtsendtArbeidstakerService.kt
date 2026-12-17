@@ -1,6 +1,5 @@
 package no.nav.melosys.skjema.service
 
-import io.getunleash.Unleash
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.melosys.skjema.entity.Skjema
 import no.nav.melosys.skjema.event.InnsendingOpprettetEvent
@@ -13,7 +12,6 @@ import no.nav.melosys.skjema.extensions.utsendelsePeriode
 import no.nav.melosys.skjema.extensions.utsendtArbeidstakerMetadataOrThrow
 import no.nav.melosys.skjema.extensions.utsendtArbeidstakerSkjemaDataOrEmpty
 import no.nav.melosys.skjema.extensions.utsendtArbeidstakerSkjemaDataOrThrow
-import no.nav.melosys.skjema.featuretoggle.ToggleNavn
 import no.nav.melosys.skjema.integrasjon.aareg.AaregService
 import no.nav.melosys.skjema.integrasjon.ereg.EregService
 import no.nav.melosys.skjema.integrasjon.repr.ReprService
@@ -65,7 +63,6 @@ class UtsendtArbeidstakerService(
     private val referanseIdGenerator: ReferanseIdGenerator,
     private val skjemaDefinisjonService: SkjemaDefinisjonService,
     @param:Lazy private val vedleggService: VedleggService,
-    private val unleash: Unleash,
 ) {
 
     /**
@@ -420,10 +417,7 @@ class UtsendtArbeidstakerService(
         } else {
             oppdatertMetadata
         }
-        // MIDLERTIDIG MELOSYS-7694: oppslaget er alltid aktivt, men svaropprydding krever statsansattflyten.
-        if (unleash.isEnabled(ToggleNavn.STATSANSATT_FLYT.navn)) {
-            skjema.data = skjema.flyt().fjernSvarUtenforFlyten(skjema.utsendtArbeidstakerSkjemaDataOrEmpty())
-        }
+        skjema.data = skjema.flyt().fjernSvarUtenforFlyten(skjema.utsendtArbeidstakerSkjemaDataOrEmpty())
     }
 
     /**
@@ -447,11 +441,7 @@ class UtsendtArbeidstakerService(
     }
 
     private fun Skjema.flyt(): UtsendtArbeidstakerFlyt =
-        UtsendtArbeidstakerFlyt.fra(
-            utsendtArbeidstakerMetadataOrThrow(),
-            prefyltFraSkjemaId,
-            unleash.isEnabled(ToggleNavn.STATSANSATT_FLYT.navn),
-        )
+        UtsendtArbeidstakerFlyt.fra(utsendtArbeidstakerMetadataOrThrow(), prefyltFraSkjemaId)
 
     fun genererInnsendtKvittering(skjemaId: UUID): SkjemaInnsendtKvittering {
         val skjema = hentSkjemaMedLesetilgang(skjemaId)
