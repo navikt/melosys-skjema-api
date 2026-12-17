@@ -1058,26 +1058,26 @@
         "fastEllerVekslendeArbeidssted": {
           "type": "SELECT",
           "label": {
-            "nb": "Har arbeidstakeren fast arbeidssted i {land}, eller veksler det ofte?",
-            "nn": "Har arbeidstakaren fast arbeidsstad i {land}, eller vekslar det ofte?",
-            "en": "Does the employee have a fixed place of work in {land}, or does it vary frequently?"
+            "nb": "Har arbeidstakeren fast arbeidssted i {land}?",
+            "nn": "Har arbeidstakaren fast arbeidsstad i {land}?",
+            "en": "Does the employee have a fixed place of work in {land}?"
           },
           "pakrevd": true,
           "alternativer": [
             {
               "verdi": "FAST",
               "label": {
-                "nb": "Fast arbeidssted",
-                "nn": "Fast arbeidsstad",
-                "en": "Fixed place of work"
+                "nb": "Ja",
+                "nn": "Ja",
+                "en": "Yes"
               }
             },
             {
               "verdi": "VEKSLENDE",
               "label": {
-                "nb": "Veksler ofte",
-                "nn": "Vekslar ofte",
-                "en": "Varies frequently"
+                "nb": "Nei",
+                "nn": "Nei",
+                "en": "No"
               }
             }
           ]
@@ -1167,26 +1167,26 @@
         "fastEllerVekslendeArbeidssted": {
           "type": "SELECT",
           "label": {
-            "nb": "Har du fast arbeidssted i {land}, eller veksler det ofte?",
-            "nn": "Har du fast arbeidsstad i {land}, eller vekslar det ofte?",
-            "en": "Do you have a fixed place of work in {land}, or does it vary frequently?"
+            "nb": "Har du fast arbeidssted i {land}?",
+            "nn": "Har du fast arbeidsstad i {land}?",
+            "en": "Do you have a fixed place of work in {land}?"
           },
           "pakrevd": true,
           "alternativer": [
             {
               "verdi": "FAST",
               "label": {
-                "nb": "Fast arbeidssted",
-                "nn": "Fast arbeidsstad",
-                "en": "Fixed place of work"
+                "nb": "Ja",
+                "nn": "Ja",
+                "en": "Yes"
               }
             },
             {
               "verdi": "VEKSLENDE",
               "label": {
-                "nb": "Veksler ofte",
-                "nn": "Vekslar ofte",
-                "en": "Varies frequently"
+                "nb": "Nei",
+                "nn": "Nei",
+                "en": "No"
               }
             }
           ]

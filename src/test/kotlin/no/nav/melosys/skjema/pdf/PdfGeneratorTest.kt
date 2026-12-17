@@ -814,11 +814,11 @@ class PdfGeneratorTest : FunSpec({
             )
 
             html shouldContain "Sverige, Danmark"
-            val sverigePos = html.indexOf("Har arbeidstakeren fast arbeidssted i Sverige, eller veksler det ofte?")
-            val danmarkPos = html.indexOf("Har arbeidstakeren fast arbeidssted i Danmark, eller veksler det ofte?")
+            val sverigePos = html.indexOf("Har arbeidstakeren fast arbeidssted i Sverige?")
+            val danmarkPos = html.indexOf("Har arbeidstakeren fast arbeidssted i Danmark?")
             (sverigePos >= 0) shouldBe true
             (danmarkPos > sverigePos) shouldBe true
-            html.indexOf("Veksler ofte", danmarkPos) shouldBeGreaterThan danmarkPos
+            html.indexOf("Nei", danmarkPos) shouldBeGreaterThan danmarkPos
             html shouldNotContain "{land}"
         }
 
@@ -870,7 +870,9 @@ class PdfGeneratorTest : FunSpec({
 
             val html = HtmlDokumentGenerator.byggHtml(skjema)
 
-            html shouldContain "Veksler ofte"
+            val spørsmålPos = html.indexOf("Har arbeidstakeren fast arbeidssted i Sverige?")
+            (spørsmålPos >= 0) shouldBe true
+            html.indexOf("Nei", spørsmålPos) shouldBeGreaterThan spørsmålPos
             html shouldNotContain "Test Street"
             html shouldNotContain "Stockholm"
         }
@@ -954,7 +956,7 @@ class PdfGeneratorTest : FunSpec({
             )
 
             html shouldContain "Ambassaden i Stockholm"
-            html shouldContain "Har du fast arbeidssted i Sverige, eller veksler det ofte?"
+            html shouldContain "Har du fast arbeidssted i Sverige?"
             html shouldNotContain "Hvor skal arbeidet utføres?"
             (html.indexOf("Arbeidssituasjon") < html.indexOf("Ambassaden i Stockholm")) shouldBe true
         }
