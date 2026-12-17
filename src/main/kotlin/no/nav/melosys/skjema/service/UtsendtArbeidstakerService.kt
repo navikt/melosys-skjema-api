@@ -323,7 +323,8 @@ class UtsendtArbeidstakerService(
     fun saveArbeidsstedIUtlandet(skjemaId: UUID, klientVersjon: String?, request: ArbeidsstedIUtlandetDto): UtsendtArbeidstakerSkjemaDto {
         log.info { "Saving arbeidssted i utlandet info for skjema: $skjemaId" }
         val skjema = hentRedigerbartSkjema(skjemaId, klientVersjon)
-        skjemaDataValidator.validate(request, skjema.flyt())
+        val utsendelseLand = skjema.utsendtArbeidstakerSkjemaDataOrEmpty().utsendingsperiodeOgLand?.utsendelseLand
+        skjemaDataValidator.validate(request, skjema.flyt(), utsendelseLand)
 
         return updateSkjemaData(skjema) { dto ->
             when (dto) {
@@ -542,9 +543,9 @@ class UtsendtArbeidstakerService(
     @Transactional
     fun saveUtsendingsperiodeOgLand(skjemaId: UUID, klientVersjon: String?, request: UtsendingsperiodeOgLandDto): UtsendtArbeidstakerSkjemaDto {
         log.info { "Saving utsendingsperiode og land info for skjema: $skjemaId" }
-        skjemaDataValidator.validate(request)
-
         val skjema = hentRedigerbartSkjema(skjemaId, klientVersjon)
+        skjemaDataValidator.validate(request, skjema.flyt())
+
         skjema.data = when (val dto = skjema.utsendtArbeidstakerSkjemaDataOrEmpty()) {
             is UtsendtArbeidstakerArbeidstakersSkjemaDataDto -> dto.copy(utsendingsperiodeOgLand = request)
             is UtsendtArbeidstakerArbeidsgiversSkjemaDataDto -> dto.copy(utsendingsperiodeOgLand = request)

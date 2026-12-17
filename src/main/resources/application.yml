@@ -186,7 +186,7 @@ innsending:
 # Skjemadefinisjon
 skjemadefinisjon:
   aktive-versjoner:
-    UTSENDT_ARBEIDSTAKER: "6"
+    UTSENDT_ARBEIDSTAKER: "7"
 
 # Rate limiting
 rate-limit:

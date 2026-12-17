@@ -7,6 +7,7 @@ import no.nav.melosys.skjema.types.utsendtarbeidstaker.UtenlandsoppdragetDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.ArbeidssituasjonDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.FamiliemedlemmerDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.SkatteforholdOgInntektDto
+import no.nav.melosys.skjema.types.felles.LandKode
 import no.nav.melosys.skjema.types.felles.PeriodeDto
 import no.nav.melosys.skjema.types.felles.TilleggsopplysningerDto
 import no.nav.melosys.skjema.types.felles.VedleggValgDto
@@ -56,8 +57,8 @@ class UtsendtArbeidstakerSkjemaDataValidator(
         throwIfViolations(utenlandsoppdragetValidator.validate(dto, flyt.utenlandsoppdragetSkalOppgis))
     }
 
-    fun validate(dto: UtsendingsperiodeOgLandDto) {
-        throwIfViolations(utsendingsperiodeOgLandValidator.validate(dto))
+    fun validate(dto: UtsendingsperiodeOgLandDto, flyt: UtsendtArbeidstakerFlyt) {
+        throwIfViolations(utsendingsperiodeOgLandValidator.validate(dto, flyt.flereLandTillatt))
     }
 
     fun validate(dto: PeriodeDto) {
@@ -68,8 +69,9 @@ class UtsendtArbeidstakerSkjemaDataValidator(
         throwIfViolations(arbeidstakerensLonnValidator.validate(dto))
     }
 
-    fun validate(dto: ArbeidsstedIUtlandetDto?, flyt: UtsendtArbeidstakerFlyt) {
-        throwIfViolations(validateArbeidssted(dto, flyt))
+    /** @param utsendelseLand Landene som er lagret i utsendingsperioden, hvis de er oppgitt. */
+    fun validate(dto: ArbeidsstedIUtlandetDto?, flyt: UtsendtArbeidstakerFlyt, utsendelseLand: List<LandKode>?) {
+        throwIfViolations(validateArbeidssted(dto, flyt, utsendelseLand))
     }
 
     fun validate(dto: TilleggsopplysningerDto?) {
@@ -101,7 +103,8 @@ class UtsendtArbeidstakerSkjemaDataValidator(
     ) {
         val violations = mutableListOf<Violation>()
 
-        violations += utsendingsperiodeOgLandValidator.validate(skjemaData.utsendingsperiodeOgLand)
+        violations += utsendingsperiodeOgLandValidator.validate(skjemaData.utsendingsperiodeOgLand, flyt.flereLandTillatt)
+        val utsendelseLand = skjemaData.utsendingsperiodeOgLand?.utsendelseLand
         violations += tilleggsopplysningerValidator.validate(skjemaData.tilleggsopplysninger)
         violations += vedleggValgValidator.validate(skjemaData.vedlegg)
 
@@ -115,10 +118,10 @@ class UtsendtArbeidstakerSkjemaDataValidator(
                 )
                 violations += utenlandsoppdragetValidator.validate(skjemaData.utenlandsoppdraget, flyt.utenlandsoppdragetSkalOppgis)
                 violations += arbeidstakerensLonnValidator.validate(skjemaData.arbeidstakerensLonn)
-                violations += validateArbeidssted(skjemaData.arbeidsstedIUtlandet, flyt)
+                violations += validateArbeidssted(skjemaData.arbeidsstedIUtlandet, flyt, utsendelseLand)
             }
             is UtsendtArbeidstakerArbeidstakersSkjemaDataDto -> {
-                violations += validateArbeidssted(skjemaData.arbeidsstedIUtlandet, flyt)
+                violations += validateArbeidssted(skjemaData.arbeidsstedIUtlandet, flyt, utsendelseLand)
                 violations += arbeidssituasjonValidator.validate(skjemaData.arbeidssituasjon, flyt.arbeidstakerdelForStatsansatt)
                 violations += validateSkatteforhold(skjemaData.skatteforholdOgInntekt, flyt)
                 violations += familiemedlemmerValidator.validate(skjemaData.familiemedlemmer)
@@ -132,7 +135,7 @@ class UtsendtArbeidstakerSkjemaDataValidator(
                 )
                 violations += utenlandsoppdragetValidator.validate(skjemaData.arbeidsgiversData.utenlandsoppdraget, flyt.utenlandsoppdragetSkalOppgis)
                 violations += arbeidstakerensLonnValidator.validate(skjemaData.arbeidsgiversData.arbeidstakerensLonn)
-                violations += validateArbeidssted(skjemaData.arbeidsgiversData.arbeidsstedIUtlandet, flyt)
+                violations += validateArbeidssted(skjemaData.arbeidsgiversData.arbeidsstedIUtlandet, flyt, utsendelseLand)
                 violations += arbeidssituasjonValidator.validate(skjemaData.arbeidstakersData.arbeidssituasjon, flyt.arbeidstakerdelForStatsansatt)
                 violations += validateSkatteforhold(skjemaData.arbeidstakersData.skatteforholdOgInntekt, flyt)
                 violations += familiemedlemmerValidator.validate(skjemaData.arbeidstakersData.familiemedlemmer)
@@ -142,8 +145,8 @@ class UtsendtArbeidstakerSkjemaDataValidator(
         throwIfViolations(violations)
     }
 
-    private fun validateArbeidssted(dto: ArbeidsstedIUtlandetDto?, flyt: UtsendtArbeidstakerFlyt) =
-        arbeidsstedIUtlandetValidator.validate(dto, flyt.arbeidsstedSkalOppgis, flyt.arbeidsstedForStatsansatt)
+    private fun validateArbeidssted(dto: ArbeidsstedIUtlandetDto?, flyt: UtsendtArbeidstakerFlyt, utsendelseLand: List<LandKode>?) =
+        arbeidsstedIUtlandetValidator.validate(dto, flyt.arbeidsstedSkalOppgis, flyt.arbeidsstedForStatsansatt, utsendelseLand)
 
     private fun validateSkatteforhold(dto: SkatteforholdOgInntektDto?, flyt: UtsendtArbeidstakerFlyt) =
         skatteforholdOgInntektValidator.validate(dto, flyt.arbeidstakerdelForStatsansatt, flyt.lonnOppgisISkatteforhold)

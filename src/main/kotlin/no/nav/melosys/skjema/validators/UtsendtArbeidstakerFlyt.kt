@@ -16,6 +16,7 @@ import no.nav.melosys.skjema.types.utsendtarbeidstaker.UtsendtArbeidstakerSkjema
  * Regler i statsansattflyten:
  * - Statlig arbeidsgiver (arbeidsgivers del og kombinert skjema): utenlandsoppdraget faller bort,
  *   og arbeidssted oppgis som «på land» uten spørsmål om hjemmekontor.
+ * - Statlig arbeidsgiver (alle skjemadeler): flere utsendelsesland kan velges, med ett arbeidssted per land.
  * - Statsansatt (statlig arbeidsgiver + arbeidsforhold i AAREG, arbeidstakers del og
  *   kombinert skjema): spørsmål om arbeid før utsending og om inntektskilder, inntektstype og inntektsbeløp utelates.
  * - Statsansatt i arbeidstakers del som sender før arbeidsgiver (ikke forhåndsutfylt fra en
@@ -27,6 +28,7 @@ data class UtsendtArbeidstakerFlyt(
     val arbeidsstedForStatsansatt: Boolean,
     val arbeidstakerdelForStatsansatt: Boolean,
     val lonnOppgisISkatteforhold: Boolean,
+    val flereLandTillatt: Boolean,
 ) {
     /**
      * Fjerner lagrede svar i arbeidstakerens spørsmål som ikke hører til flyten. Brukes når AAREG-treffet
@@ -82,6 +84,7 @@ data class UtsendtArbeidstakerFlyt(
                     arbeidsstedForStatsansatt = false,
                     arbeidstakerdelForStatsansatt = false,
                     lonnOppgisISkatteforhold = false,
+                    flereLandTillatt = false,
                 )
             }
             val erStatligArbeidsgiver = metadata.erStatligArbeidsgiver == true
@@ -95,6 +98,7 @@ data class UtsendtArbeidstakerFlyt(
                     arbeidstakerdelForStatsansatt = metadata.skjemadel == Skjemadel.ARBEIDSGIVER_OG_ARBEIDSTAKERS_DEL &&
                         erStatsansatt,
                     lonnOppgisISkatteforhold = false,
+                    flereLandTillatt = erStatligArbeidsgiver,
                 )
                 Skjemadel.ARBEIDSTAKERS_DEL -> {
                     val arbeidstakerSenderFoerst = erStatsansatt && prefyltFraSkjemaId == null
@@ -104,6 +108,7 @@ data class UtsendtArbeidstakerFlyt(
                         arbeidsstedForStatsansatt = true,
                         arbeidstakerdelForStatsansatt = erStatsansatt,
                         lonnOppgisISkatteforhold = arbeidstakerSenderFoerst,
+                        flereLandTillatt = erStatligArbeidsgiver,
                     )
                 }
             }

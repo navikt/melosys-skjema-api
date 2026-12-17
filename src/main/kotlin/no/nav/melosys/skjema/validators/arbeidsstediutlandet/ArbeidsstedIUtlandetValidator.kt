@@ -2,6 +2,7 @@ package no.nav.melosys.skjema.validators.arbeidsstediutlandet
 
 import no.nav.melosys.skjema.translations.dto.ArbeidsstedIUtlandetTranslation
 import no.nav.melosys.skjema.translations.dto.ErrorMessageTranslation
+import no.nav.melosys.skjema.types.felles.LandKode
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.ArbeidsstedIUtlandetDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.ArbeidsstedType
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.OffshoreDto
@@ -20,8 +21,14 @@ class ArbeidsstedIUtlandetValidator(
     /**
      * @param skalOppgis false når skjemadelen ikke har arbeidssted-steget, og svar ikke skal finnes.
      * @param statsansattFlyt Krever arbeidssted på land og at hjemmekontorsvaret mangler.
+     * @param utsendelseLand Landene i utsendingsperioden, som arbeidssted på land skal oppgis for.
      */
-    fun validate(dto: ArbeidsstedIUtlandetDto?, skalOppgis: Boolean = true, statsansattFlyt: Boolean = false): List<Violation> {
+    fun validate(
+        dto: ArbeidsstedIUtlandetDto?,
+        skalOppgis: Boolean = true,
+        statsansattFlyt: Boolean = false,
+        utsendelseLand: List<LandKode>? = null,
+    ): List<Violation> {
         if (!skalOppgis) {
             return if (dto == null) emptyList() else listOf(Violation(
                 field = "arbeidsstedIUtlandet",
@@ -48,7 +55,7 @@ class ArbeidsstedIUtlandetValidator(
                         field = ArbeidsstedIUtlandetDto::paLand.name,
                         translationKey = translationFieldName(ArbeidsstedIUtlandetTranslation::maaOppgiArbeidsstedPaLand.name)
                     ))
-                } else paLandValidator.validate(dto.paLand, statsansattFlyt)
+                } else paLandValidator.validate(dto.paLand, statsansattFlyt, utsendelseLand)
             }
             ArbeidsstedType.OFFSHORE -> {
                 val offshore = dto.offshore

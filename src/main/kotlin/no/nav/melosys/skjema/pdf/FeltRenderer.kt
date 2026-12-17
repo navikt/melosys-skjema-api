@@ -208,6 +208,7 @@ class FeltRenderer(
         is CountrySelectFeltDefinisjon -> when (verdi) {
             is LandKode -> verdi.hentNavn(språk)
             is String -> LandKode.hentLandnavn(verdi, språk)
+            is Collection<*> -> verdi.filterNotNull().joinToString(", ") { formaterVerdi(feltDef, it) ?: it.toString() }
             else -> verdi.toString()
         }
         else -> verdi.toString()
@@ -240,4 +241,11 @@ class FeltRenderer(
             .replace("\"", "&quot;")
             .replace("'", "&#39;")
     }
+}
+
+private const val LAND_PLASSHOLDER = "{land}"
+
+internal fun FeltDefinisjonDto.medLandILedetekst(landnavn: String): FeltDefinisjonDto = when (this) {
+    is SelectFeltDefinisjon -> copy(label = label.replace(LAND_PLASSHOLDER, landnavn))
+    else -> this
 }

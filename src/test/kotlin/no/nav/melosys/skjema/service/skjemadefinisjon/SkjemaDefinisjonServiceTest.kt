@@ -5,10 +5,12 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import no.nav.melosys.skjema.types.SkjemaType
 import no.nav.melosys.skjema.types.common.Språk
 import no.nav.melosys.skjema.types.skjemadefinisjon.FeltFormat
 import no.nav.melosys.skjema.types.skjemadefinisjon.ListeFeltDefinisjon
+import no.nav.melosys.skjema.types.skjemadefinisjon.SelectFeltDefinisjon
 import no.nav.melosys.skjema.types.skjemadefinisjon.TextFeltDefinisjon
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.kotlinModule
@@ -99,6 +101,31 @@ class SkjemaDefinisjonServiceTest : FunSpec({
                 elementDefinisjon.getValue(it).pakrevd shouldBe true
             }
             elementDefinisjon.containsKey("ansettelsesform") shouldBe (seksjon == "arbeidssituasjon")
+        }
+    }
+
+    test("v7 viser landet i ja/nei-spørsmålet om fast arbeidssted på land") {
+        mapOf(
+            Språk.NORSK_BOKMAL to "Har arbeidstakeren fast arbeidssted i {land}?",
+            Språk.ENGELSK to "Does the employee have a fixed place of work in {land}?",
+        ).forEach { (språk, forventet) ->
+            val v7 = service.hent(SkjemaType.UTSENDT_ARBEIDSTAKER, "7", språk)
+
+            v7.seksjoner["arbeidsstedPaLand"].shouldNotBeNull()
+                .felter.getValue("fastEllerVekslendeArbeidssted").label shouldBe forventet
+        }
+        service.hent(SkjemaType.UTSENDT_ARBEIDSTAKER, "7", Språk.NORSK_BOKMAL)
+            .seksjoner["arbeidsstedPaLandArbeidstaker"].shouldNotBeNull()
+            .felter.getValue("fastEllerVekslendeArbeidssted").label shouldContain "{land}"
+    }
+
+    test("v7 lagrer ja og nei på fast arbeidssted som FAST og VEKSLENDE") {
+        val v7 = service.hent(SkjemaType.UTSENDT_ARBEIDSTAKER, "7", Språk.NORSK_BOKMAL)
+
+        listOf("arbeidsstedPaLand", "arbeidsstedPaLandArbeidstaker").forEach { seksjon ->
+            val felt = v7.seksjoner[seksjon].shouldNotBeNull()
+                .felter.getValue("fastEllerVekslendeArbeidssted") as SelectFeltDefinisjon
+            felt.alternativer.map { it.verdi to it.label } shouldBe listOf("FAST" to "Ja", "VEKSLENDE" to "Nei")
         }
     }
 })

@@ -232,7 +232,7 @@ class InnsendingServiceTest : ApiTestBase() {
 
         private val skjemaDataMedPeriode = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
             utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                utsendelseLand = LandKode.SE,
+                utsendelseLand = listOf(LandKode.SE),
                 utsendelsePeriode = overlappendePeriode
             )
         )
@@ -249,7 +249,7 @@ class InnsendingServiceTest : ApiTestBase() {
             status = SkjemaStatus.SENDT,
             data = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = periode
                 )
             ),

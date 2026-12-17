@@ -4,5 +4,6 @@ data class PaLandTranslation(
     val maaOppgiFastArbeidssted: String,
     val fastArbeidsstedSkalIkkeOppgis: String,
     val hjemmekontorSkalIkkeOppgis: String,
+    val maaOppgiEttArbeidsstedPerLand: String,
 )
 

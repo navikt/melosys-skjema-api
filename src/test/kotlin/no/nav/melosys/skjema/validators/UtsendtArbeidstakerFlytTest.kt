@@ -22,6 +22,7 @@ class UtsendtArbeidstakerFlytTest {
         arbeidsstedForStatsansatt = false,
         arbeidstakerdelForStatsansatt = false,
         lonnOppgisISkatteforhold = false,
+        flereLandTillatt = false,
     )
 
     @ParameterizedTest
@@ -57,6 +58,15 @@ class UtsendtArbeidstakerFlytTest {
     )
 
     @ParameterizedTest
+    @EnumSource(Skjemadel::class)
+    fun `flere utsendelsesland er bare tillatt når arbeidsgiver er statlig`(skjemadel: Skjemadel) {
+        flyt(skjemadel, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = true).flereLandTillatt shouldBe true
+        flyt(skjemadel, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = false).flereLandTillatt shouldBe true
+        flyt(skjemadel, erStatligArbeidsgiver = false, harArbeidsforholdIAareg = true).flereLandTillatt shouldBe false
+        flyt(skjemadel, erStatligArbeidsgiver = null, harArbeidsforholdIAareg = true).flereLandTillatt shouldBe false
+    }
+
+    @ParameterizedTest
     @EnumSource(Skjemadel::class, names = ["ARBEIDSGIVERS_DEL", "ARBEIDSGIVER_OG_ARBEIDSTAKERS_DEL"])
     fun `ikke-statlig arbeidsgiver får vanlig flyt i arbeidsgivers del og kombinert skjema`(skjemadel: Skjemadel) {
         flyt(skjemadel, erStatligArbeidsgiver = false, harArbeidsforholdIAareg = true) shouldBe vanligFlyt
@@ -65,7 +75,11 @@ class UtsendtArbeidstakerFlytTest {
 
     @Test
     fun `statlig arbeidsgiver uten utenlandsoppdraget og med arbeidssted for statsansatt i arbeidsgivers del`() {
-        val forventet = vanligFlyt.copy(utenlandsoppdragetSkalOppgis = false, arbeidsstedForStatsansatt = true)
+        val forventet = vanligFlyt.copy(
+            utenlandsoppdragetSkalOppgis = false,
+            arbeidsstedForStatsansatt = true,
+            flereLandTillatt = true,
+        )
 
         flyt(Skjemadel.ARBEIDSGIVERS_DEL, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = true) shouldBe forventet
         flyt(Skjemadel.ARBEIDSGIVERS_DEL, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = false) shouldBe forventet
@@ -73,7 +87,11 @@ class UtsendtArbeidstakerFlytTest {
 
     @Test
     fun `kombinert skjema bruker statsansattflyten bare ved AAREG-treff`() {
-        val statligArbeidsgiver = vanligFlyt.copy(utenlandsoppdragetSkalOppgis = false, arbeidsstedForStatsansatt = true)
+        val statligArbeidsgiver = vanligFlyt.copy(
+            utenlandsoppdragetSkalOppgis = false,
+            arbeidsstedForStatsansatt = true,
+            flereLandTillatt = true,
+        )
 
         flyt(Skjemadel.ARBEIDSGIVER_OG_ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = false) shouldBe statligArbeidsgiver
         flyt(Skjemadel.ARBEIDSGIVER_OG_ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = null) shouldBe statligArbeidsgiver
@@ -89,11 +107,14 @@ class UtsendtArbeidstakerFlytTest {
             arbeidsstedForStatsansatt = true,
             arbeidstakerdelForStatsansatt = false,
             lonnOppgisISkatteforhold = false,
+            flereLandTillatt = false,
         )
 
         flyt(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = false, harArbeidsforholdIAareg = true) shouldBe forventet
-        flyt(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = false) shouldBe forventet
-        flyt(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = null) shouldBe forventet
+        flyt(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = false) shouldBe
+            forventet.copy(flereLandTillatt = true)
+        flyt(Skjemadel.ARBEIDSTAKERS_DEL, erStatligArbeidsgiver = true, harArbeidsforholdIAareg = null) shouldBe
+            forventet.copy(flereLandTillatt = true)
     }
 
     @Test
@@ -105,6 +126,7 @@ class UtsendtArbeidstakerFlytTest {
                 arbeidsstedForStatsansatt = true,
                 arbeidstakerdelForStatsansatt = true,
                 lonnOppgisISkatteforhold = true,
+                flereLandTillatt = true,
             )
     }
 
@@ -121,6 +143,7 @@ class UtsendtArbeidstakerFlytTest {
             arbeidsstedForStatsansatt = true,
             arbeidstakerdelForStatsansatt = true,
             lonnOppgisISkatteforhold = false,
+            flereLandTillatt = true,
         )
     }
 

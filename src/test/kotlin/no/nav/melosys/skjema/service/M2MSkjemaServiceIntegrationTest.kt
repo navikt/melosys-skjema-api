@@ -50,14 +50,14 @@ class M2MSkjemaServiceIntegrationTest : ApiTestBase() {
 
     private val arbeidstakersDataMedOverlappendePeriode = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
         utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-            utsendelseLand = LandKode.SE,
+            utsendelseLand = listOf(LandKode.SE),
             utsendelsePeriode = overlappendePeriode
         )
     )
 
     private val arbeidsgiversDataMedOverlappendePeriode = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
         utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-            utsendelseLand = LandKode.SE,
+            utsendelseLand = listOf(LandKode.SE),
             utsendelsePeriode = overlappendePeriode
         )
     )
@@ -243,7 +243,7 @@ class M2MSkjemaServiceIntegrationTest : ApiTestBase() {
         result.tidligereInnsendteSkjema.size shouldBe 2
         result.tidligereInnsendteSkjema[0].id shouldBe v2.id
         result.tidligereInnsendteSkjema[1].id shouldBe v1.id
-        result.skjema.skjemaDefinisjonVersjon shouldBe "6"
+        result.skjema.skjemaDefinisjonVersjon shouldBe "7"
         result.tidligereInnsendteSkjema.map { it.skjemaDefinisjonVersjon } shouldBe listOf("1", "1")
     }
 
