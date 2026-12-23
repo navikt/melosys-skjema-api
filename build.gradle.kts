@@ -31,7 +31,7 @@ val mockOAuth2ServerVersion = "8.1.0"
 val kotlinLoggingVersion = "8.0.7"
 val kotestVersion = "6.2.7"
 val mockkVersion = "1.14.13"
-val wiremockVersion = "3.13.2"
+val wiremockVersion = "3.13.3"
 val springMockkVersion = "5.0.1"
 val springdocVersion = "3.3.0"
 val shedlockVersion = "7.12.0"
@@ -78,8 +78,8 @@ dependencies {
     implementation("com.github.ben-manes.caffeine:caffeine")
 
     // PDF generation
-    implementation("io.github.openhtmltopdf:openhtmltopdf-core:1.2.6")
-    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.6")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-core:1.2.7")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.7")
 
     // GCP Cloud Storage for vedlegg
     implementation("com.google.cloud:google-cloud-storage:2.81.0")
