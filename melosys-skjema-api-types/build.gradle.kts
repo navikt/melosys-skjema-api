@@ -10,7 +10,7 @@ val jackson3Version = "3.3.1"
 val jakartaValidationVersion = "3.1.1"
 val swaggerVersion = "2.2.56"
 val junitVersion = "6.1.3"
-val kotestVersion = "6.2.7"
+val kotestVersion = "6.3.0"
 
 repositories {
     mavenCentral()
