@@ -20,8 +20,10 @@ import no.nav.melosys.skjema.arbeidstakerensLonnDtoMedDefaultVerdier
 import no.nav.melosys.skjema.familiemedlemmerDtoMedDefaultVerdier
 import no.nav.melosys.skjema.offshoreDtoMedDefaultVerdier
 import no.nav.melosys.skjema.omBordPaFlyDtoMedDefaultVerdier
+import no.nav.melosys.skjema.paLandArbeidsstedDtoMedDefaultVerdier
 import no.nav.melosys.skjema.paLandDtoMedDefaultVerdier
 import no.nav.melosys.skjema.paSkipDtoMedDefaultVerdier
+import no.nav.melosys.skjema.types.felles.LandKode
 import no.nav.melosys.skjema.service.skjemadefinisjon.SkjemaDefinisjonProperties
 import no.nav.melosys.skjema.service.skjemadefinisjon.SkjemaDefinisjonService
 import no.nav.melosys.skjema.skatteforholdOgInntektDtoMedDefaultVerdier
@@ -785,11 +787,48 @@ class PdfGeneratorTest : FunSpec({
             html shouldContain "Sverige"
         }
 
+        test("viser ett arbeidssted på land per utsendelsesland i landenes rekkefølge") {
+            val arbeidsgiverData = lagKomplettArbeidsgiverData().copy(
+                utsendingsperiodeOgLand = utsendingsperiodeOgLandDtoMedDefaultVerdier().copy(
+                    utsendelseLand = listOf(LandKode.SE, LandKode.DK)
+                ),
+                arbeidsstedIUtlandet = arbeidsstedIUtlandetDtoMedDefaultVerdier().copy(
+                    arbeidsstedType = ArbeidsstedType.PA_LAND,
+                    paLand = paLandDtoMedDefaultVerdier().copy(
+                        arbeidssteder = listOf(
+                            paLandArbeidsstedDtoMedDefaultVerdier(LandKode.DK).copy(
+                                fastEllerVekslendeArbeidssted = FastEllerVekslendeArbeidssted.VEKSLENDE,
+                                fastArbeidssted = null
+                            ),
+                            paLandArbeidsstedDtoMedDefaultVerdier(LandKode.SE),
+                        )
+                    ),
+                    offshore = null,
+                    paSkip = null,
+                    omBordPaFly = null
+                )
+            )
+
+            val html = HtmlDokumentGenerator.byggHtml(
+                lagSkjemaPdfData(referanseId = "FLERELAND", arbeidsgiverData = arbeidsgiverData)
+            )
+
+            html shouldContain "Sverige, Danmark"
+            val sverigePos = html.indexOf("Har arbeidstakeren fast arbeidssted i Sverige?")
+            val danmarkPos = html.indexOf("Har arbeidstakeren fast arbeidssted i Danmark?")
+            (sverigePos >= 0) shouldBe true
+            (danmarkPos > sverigePos) shouldBe true
+            html.indexOf("Nei", danmarkPos) shouldBeGreaterThan danmarkPos
+            html shouldNotContain "{land}"
+        }
+
         test("viser land for fast arbeidssted uten adresse") {
             val arbeidsgiverData = lagKomplettArbeidsgiverData().copy(
                 arbeidsstedIUtlandet = arbeidsstedIUtlandetDtoMedDefaultVerdier().copy(
                     arbeidsstedType = ArbeidsstedType.PA_LAND,
-                    paLand = paLandDtoMedDefaultVerdier().copy(fastArbeidssted = null),
+                    paLand = paLandDtoMedDefaultVerdier().copy(
+                        arbeidssteder = listOf(paLandArbeidsstedDtoMedDefaultVerdier().copy(fastArbeidssted = null))
+                    ),
                     offshore = null,
                     paSkip = null,
                     omBordPaFly = null
@@ -812,7 +851,11 @@ class PdfGeneratorTest : FunSpec({
                 arbeidsstedIUtlandet = arbeidsstedIUtlandetDtoMedDefaultVerdier().copy(
                     arbeidsstedType = ArbeidsstedType.PA_LAND,
                     paLand = paLandDtoMedDefaultVerdier().copy(
-                        fastEllerVekslendeArbeidssted = FastEllerVekslendeArbeidssted.VEKSLENDE
+                        arbeidssteder = listOf(
+                            paLandArbeidsstedDtoMedDefaultVerdier().copy(
+                                fastEllerVekslendeArbeidssted = FastEllerVekslendeArbeidssted.VEKSLENDE
+                            )
+                        )
                     ),
                     offshore = null,
                     paSkip = null,
@@ -827,7 +870,9 @@ class PdfGeneratorTest : FunSpec({
 
             val html = HtmlDokumentGenerator.byggHtml(skjema)
 
-            html shouldContain "Veksler ofte"
+            val spørsmålPos = html.indexOf("Har arbeidstakeren fast arbeidssted i Sverige?")
+            (spørsmålPos >= 0) shouldBe true
+            html.indexOf("Nei", spørsmålPos) shouldBeGreaterThan spørsmålPos
             html shouldNotContain "Test Street"
             html shouldNotContain "Stockholm"
         }
@@ -911,7 +956,7 @@ class PdfGeneratorTest : FunSpec({
             )
 
             html shouldContain "Ambassaden i Stockholm"
-            html shouldContain "Har du fast arbeidssted i dette landet, eller veksler det ofte?"
+            html shouldContain "Har du fast arbeidssted i Sverige?"
             html shouldNotContain "Hvor skal arbeidet utføres?"
             (html.indexOf("Arbeidssituasjon") < html.indexOf("Ambassaden i Stockholm")) shouldBe true
         }

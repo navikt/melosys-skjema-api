@@ -24,7 +24,7 @@ private val log = KotlinLogging.logger {}
  * ```yaml
  * skjemadefinisjon:
  *   aktive-versjoner:
- *     UTSENDT_ARBEIDSTAKER: "6"
+ *     UTSENDT_ARBEIDSTAKER: "7"
  * ```
  *
  * Cache-invalidering: Cachen tømmes ikke automatisk. Ved oppdatering av

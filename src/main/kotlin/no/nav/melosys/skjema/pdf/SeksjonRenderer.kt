@@ -359,7 +359,7 @@ class SeksjonRenderer(
     private fun byggArbeidsstedIUtlandet(
         data: ArbeidsstedIUtlandetDto,
         definisjon: SkjemaDefinisjonDto,
-        utsendelseLand: LandKode? = null,
+        utsendelseLand: List<LandKode>? = null,
         paLandSeksjon: String = "arbeidsstedPaLand"
     ): String {
         val builder = StringBuilder()
@@ -405,23 +405,29 @@ class SeksjonRenderer(
         return builder.toString()
     }
 
+    /** Arbeidsstedene vises i samme rekkefølge som landene i utsendingsperioden. */
     private fun byggArbeidsstedPaLand(
         data: PaLandDto,
         seksjon: SeksjonDefinisjonDto,
-        utsendelseLand: LandKode? = null
+        utsendelseLand: List<LandKode>? = null
     ): String {
+        val rekkefølge = utsendelseLand.orEmpty()
+        val arbeidssteder = data.arbeidssteder.sortedBy { arbeidssted ->
+            rekkefølge.indexOf(arbeidssted.land).takeIf { it >= 0 } ?: rekkefølge.size
+        }
         return byggSeksjon(seksjon) {
             felt("navnPaVirksomhet", data.navnPaVirksomhet)
-            felt("fastEllerVekslendeArbeidssted", data.fastEllerVekslendeArbeidssted)
-            // Adressefelter fra fastArbeidssted
-            if (data.fastEllerVekslendeArbeidssted == FastEllerVekslendeArbeidssted.FAST) {
-                data.fastArbeidssted?.let { adresse ->
-                    felt("vegadresse", adresse.vegadresse)
-                    felt("nummer", adresse.nummer)
-                    felt("postkode", adresse.postkode)
-                    felt("bySted", adresse.bySted)
+            arbeidssteder.forEach { arbeidssted ->
+                feltForLand("fastEllerVekslendeArbeidssted", arbeidssted.fastEllerVekslendeArbeidssted, arbeidssted.land)
+                if (arbeidssted.fastEllerVekslendeArbeidssted == FastEllerVekslendeArbeidssted.FAST) {
+                    arbeidssted.fastArbeidssted?.let { adresse ->
+                        felt("vegadresse", adresse.vegadresse)
+                        felt("nummer", adresse.nummer)
+                        felt("postkode", adresse.postkode)
+                        felt("bySted", adresse.bySted)
+                    }
+                    felt("land", arbeidssted.land)
                 }
-                felt("land", utsendelseLand)
             }
             felt("erHjemmekontor", data.erHjemmekontor)
         }
@@ -492,6 +498,19 @@ class SeksjonRenderer(
 
             seksjon.felter[feltNavn]?.let { feltDef ->
                 val feltHtml = feltRenderer.render(feltDef, verdi)
+                if (feltHtml.isNotBlank()) {
+                    svar.add(feltHtml)
+                }
+            }
+        }
+
+        /** Som [felt], men setter inn landnavnet der ledeteksten har plassholderen {land}. */
+        fun feltForLand(feltNavn: String, verdi: Any?, land: LandKode) {
+            if (verdi == null) return
+
+            seksjon.felter[feltNavn]?.let { feltDef ->
+                val landnavn = land.hentNavn(feltRenderer.språk)
+                val feltHtml = feltRenderer.render(feltDef.medLandILedetekst(landnavn), verdi)
                 if (feltHtml.isNotBlank()) {
                     svar.add(feltHtml)
                 }

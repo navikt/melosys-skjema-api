@@ -9,6 +9,7 @@ import java.util.stream.Stream
 import no.nav.melosys.skjema.arbeidsstedIUtlandetDtoMedDefaultVerdier
 import no.nav.melosys.skjema.offshoreDtoMedDefaultVerdier
 import no.nav.melosys.skjema.omBordPaFlyDtoMedDefaultVerdier
+import no.nav.melosys.skjema.paLandArbeidsstedDtoMedDefaultVerdier
 import no.nav.melosys.skjema.paLandDtoMedDefaultVerdier
 import no.nav.melosys.skjema.paSkipDtoMedDefaultVerdier
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.ArbeidsstedIUtlandetDto
@@ -145,8 +146,12 @@ class ArbeidsstedIUtlandetValidatorTest {
         val dto = arbeidsstedIUtlandetDtoMedDefaultVerdier().copy(
             arbeidsstedType = ArbeidsstedType.PA_LAND,
             paLand = paLandDtoMedDefaultVerdier().copy(
-                fastEllerVekslendeArbeidssted = FastEllerVekslendeArbeidssted.FAST,
-                fastArbeidssted = null
+                arbeidssteder = listOf(
+                    paLandArbeidsstedDtoMedDefaultVerdier().copy(
+                        fastEllerVekslendeArbeidssted = FastEllerVekslendeArbeidssted.FAST,
+                        fastArbeidssted = null
+                    )
+                )
             ),
             offshore = null,
             paSkip = null,

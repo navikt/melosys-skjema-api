@@ -94,7 +94,7 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
             .jsonPath("$.soknader[0].arbeidsgiverOrgnr").isEqualTo(korrektSyntetiskOrgnr)
             .jsonPath("$.soknader[0].utsendingsperiode.fraDato").isEqualTo("2024-01-01")
             .jsonPath("$.soknader[0].utsendingsperiode.tilDato").isEqualTo("2024-12-31")
-            .jsonPath("$.soknader[0].utsendelseLand").isEqualTo("SE")
+            .jsonPath("$.soknader[0].utsendelseLand").isEqualTo(listOf("SE"))
             .jsonPath("$.soknader[0].innsendtDato").isNotEmpty
     }
 
@@ -165,13 +165,13 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
         webTestClient.get()
             .uri("/api/skjema/utsendt-arbeidstaker/${response.id}")
             .headers { it.setBearerAuth(token) }
-            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "6")
+            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "7")
             .exchange()
             .expectStatus().isOk
             .expectBody()
-            .jsonPath("$.data.utsendingsperiodeOgLand.utsendelseLand").isEqualTo("SE")
+            .jsonPath("$.data.utsendingsperiodeOgLand.utsendelseLand").isEqualTo(listOf("SE"))
             .jsonPath("$.data.utsendingsperiodeOgLand.utsendelsePeriode.fraDato").isEqualTo("2024-01-01")
-            .jsonPath("$.motpartensUtsendingsperiodeOgLand.utsendelseLand").isEqualTo("SE")
+            .jsonPath("$.motpartensUtsendingsperiodeOgLand.utsendelseLand").isEqualTo(listOf("SE"))
             .jsonPath("$.motpartensUtsendingsperiodeOgLand.utsendelsePeriode.fraDato").isEqualTo("2024-01-01")
     }
 
@@ -203,19 +203,19 @@ class VentendeMotpartSoknadApiIntegrationTest : ApiTestBase() {
                 skjemaRepository.findById(response.id).orElseThrow().skjemaDefinisjonVersjon
             )
             .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue("""{"utsendelseLand": "DE", "utsendelsePeriode": {"fraDato": "2025-03-01", "tilDato": "2025-09-30"}}""")
+            .bodyValue("""{"utsendelseLand": ["DE"], "utsendelsePeriode": {"fraDato": "2025-03-01", "tilDato": "2025-09-30"}}""")
             .exchange()
             .expectStatus().isOk
 
         webTestClient.get()
             .uri("/api/skjema/utsendt-arbeidstaker/${response.id}")
             .headers { it.setBearerAuth(token) }
-            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "6")
+            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "7")
             .exchange()
             .expectStatus().isOk
             .expectBody()
-            .jsonPath("$.data.utsendingsperiodeOgLand.utsendelseLand").isEqualTo("DE")
-            .jsonPath("$.motpartensUtsendingsperiodeOgLand.utsendelseLand").isEqualTo("SE")
+            .jsonPath("$.data.utsendingsperiodeOgLand.utsendelseLand").isEqualTo(listOf("DE"))
+            .jsonPath("$.motpartensUtsendingsperiodeOgLand.utsendelseLand").isEqualTo(listOf("SE"))
             .jsonPath("$.motpartensUtsendingsperiodeOgLand.utsendelsePeriode.fraDato").isEqualTo("2024-01-01")
     }
 

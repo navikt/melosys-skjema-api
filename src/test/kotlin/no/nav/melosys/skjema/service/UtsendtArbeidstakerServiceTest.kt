@@ -843,7 +843,9 @@ class UtsendtArbeidstakerServiceTest : FunSpec({
                         arbeidsstedForStatsansatt = true,
                         arbeidstakerdelForStatsansatt = true,
                         lonnOppgisISkatteforhold = true,
-                    )
+                        flereLandTillatt = true,
+                    ),
+                    any()
                 )
             }
         }

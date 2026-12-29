@@ -183,7 +183,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidstakerData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = overlappendePeriode
                 )
             )
@@ -205,7 +205,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidsgiverData = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = overlappendePeriode
                 )
             )
@@ -255,7 +255,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidstakerData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = arbeidstakerPeriode
                 )
             )
@@ -276,7 +276,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidsgiverData = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = arbeidsgiverPeriode
                 )
             )
@@ -317,7 +317,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidstakerData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = arbeidstakerPeriode
                 )
             )
@@ -338,7 +338,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidsgiverData = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = arbeidsgiverPeriode
                 )
             )
@@ -370,7 +370,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidstakerData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = overlappendePeriode
                 )
             )
@@ -413,7 +413,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidstakerData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = skjemaPeriode
                 )
             )
@@ -435,7 +435,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
             // Kandidat i mai (overlapper IKKE august) — denne lå først i listen og ble feilaktig valgt før
             val kandidatMaiData = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = PeriodeDto(
                         fraDato = LocalDate.of(2024, 5, 7),
                         tilDato = LocalDate.of(2024, 5, 7)
@@ -458,7 +458,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
             // Kandidat i august (overlapper) — den korrekte motparten
             val kandidatAugustData = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = PeriodeDto(
                         fraDato = LocalDate.of(2024, 8, 13),
                         tilDato = LocalDate.of(2024, 8, 15)
@@ -509,7 +509,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
                 ),
                 data = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                     utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                        utsendelseLand = LandKode.SE,
+                        utsendelseLand = listOf(LandKode.SE),
                         utsendelsePeriode = skjemaPeriode
                     )
                 )
@@ -527,7 +527,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
                 ),
                 data = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
                     utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                        utsendelseLand = LandKode.SE,
+                        utsendelseLand = listOf(LandKode.SE),
                         utsendelsePeriode = PeriodeDto(
                             fraDato = LocalDate.of(2024, 1, 1),
                             tilDato = LocalDate.of(2024, 3, 31)
@@ -547,7 +547,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
                 ),
                 data = arbeidsgiversSkjemaDataDtoMedDefaultVerdier().copy(
                     utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                        utsendelseLand = LandKode.SE,
+                        utsendelseLand = listOf(LandKode.SE),
                         utsendelsePeriode = PeriodeDto(
                             fraDato = LocalDate.of(2024, 7, 1),
                             tilDato = LocalDate.of(2024, 12, 31)
@@ -572,7 +572,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidstakerData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = overlappendePeriode
                 )
             )
@@ -621,7 +621,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidstakerData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = overlappendePeriode
                 )
             )
@@ -688,7 +688,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val arbeidstakerData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = overlappendePeriode
                 )
             )
@@ -734,7 +734,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val gammelData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = PeriodeDto(
                         fraDato = LocalDate.of(2023, 1, 1),
                         tilDato = LocalDate.of(2023, 6, 30)
@@ -744,7 +744,7 @@ class UtsendtArbeidstakerSkjemaKoblingServiceTest : FunSpec({
 
             val nyData = arbeidstakersSkjemaDataDtoMedDefaultVerdier().copy(
                 utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                    utsendelseLand = LandKode.SE,
+                    utsendelseLand = listOf(LandKode.SE),
                     utsendelsePeriode = overlappendePeriode
                 )
             )

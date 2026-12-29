@@ -172,7 +172,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
         val responseBody = webTestClient.get()
             .uri("/api/skjema/utsendt-arbeidstaker/${savedSkjema.id}")
             .header("Authorization", "Bearer $token")
-            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "6")
+            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "7")
             .accept(MediaType.APPLICATION_JSON)
             .exchange()
             .expectStatus().isOk
@@ -210,17 +210,17 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
         val response = webTestClient.get()
             .uri("/api/skjema/utsendt-arbeidstaker/${skjema.id}")
             .header("Authorization", "Bearer $token")
-            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "6")
+            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "7")
             .exchange()
             .expectStatus().isOk
             .expectBody<UtsendtArbeidstakerSkjemaDto>()
             .returnResult().responseBody.shouldNotBeNull()
 
-        response.skjemaDefinisjonVersjon shouldBe "6"
+        response.skjemaDefinisjonVersjon shouldBe "7"
         response.utkastReinitialisert shouldBe true
         response.metadata.arbeidsgiverNavn shouldBe "Oppdatert navn"
         val lagret = skjemaRepository.findByIdOrNull(skjema.id!!).shouldNotBeNull()
-        lagret.skjemaDefinisjonVersjon shouldBe "6"
+        lagret.skjemaDefinisjonVersjon shouldBe "7"
         lagret.data shouldBe null
     }
 
@@ -244,7 +244,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
         val responseBody = webTestClient.get()
             .uri("/api/skjema/utsendt-arbeidstaker/${savedSkjema.id}")
             .header("Authorization", "Bearer $token")
-            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "6")
+            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "7")
             .accept(MediaType.APPLICATION_JSON)
             .exchange()
             .expectStatus().isOk
@@ -270,7 +270,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
         webTestClient.get()
             .uri("/api/skjema/utsendt-arbeidstaker/$nonExistentId")
             .header("Authorization", "Bearer $token")
-            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "6")
+            .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "7")
             .accept(MediaType.APPLICATION_JSON)
             .exchange()
             .expectStatus().isNotFound
@@ -912,7 +912,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
         UtsendtArbeidstakerControllerTestFixture<UtsendtArbeidstakerArbeidstakersSkjemaDataDto>(
             uri = "/api/skjema/utsendt-arbeidstaker/f47ac10b-58cc-4372-a567-0e02b2c3d479/utsendingsperiode-og-land",
             requestBody = UtsendingsperiodeOgLandDto(
-                utsendelseLand = LandKode.SE,
+                utsendelseLand = listOf(LandKode.SE),
                 utsendelsePeriode = PeriodeDto(
                     fraDato = LocalDate.of(2024, 12, 31),
                     tilDato = LocalDate.of(2024, 1, 1)
@@ -1030,7 +1030,7 @@ class UtsendtArbeidstakerControllerIntegrationTest : ApiTestBase() {
             webTestClient.post()
                 .uri("/api/skjema/utsendt-arbeidstaker/${skjema.id}/send-inn")
                 .header("Authorization", "Bearer $token")
-                .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "6")
+                .header(SKJEMA_DEFINISJON_VERSJON_HEADER, "7")
                 .exchange()
                 .expectStatus().isOk
 

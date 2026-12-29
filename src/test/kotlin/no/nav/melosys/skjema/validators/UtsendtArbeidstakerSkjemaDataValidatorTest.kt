@@ -47,6 +47,7 @@ class UtsendtArbeidstakerSkjemaDataValidatorTest {
         arbeidsstedForStatsansatt = false,
         arbeidstakerdelForStatsansatt = false,
         lonnOppgisISkatteforhold = false,
+        flereLandTillatt = false,
     )
 
     private val validator = UtsendtArbeidstakerSkjemaDataValidator(
@@ -78,9 +79,9 @@ class UtsendtArbeidstakerSkjemaDataValidatorTest {
         )
         every { arbeidsgiverensVirksomhetValidator.validate(any(), any(), any(), any()) } returns emptyList()
         every { utenlandsoppdragetValidator.validate(any(), any()) } returns emptyList()
-        every { utsendingsperiodeOgLandValidator.validate(any()) } returns emptyList()
+        every { utsendingsperiodeOgLandValidator.validate(any(), any()) } returns emptyList()
         every { arbeidstakerensLonnValidator.validate(any()) } returns emptyList()
-        every { arbeidsstedIUtlandetValidator.validate(any(), any(), any()) } returns emptyList()
+        every { arbeidsstedIUtlandetValidator.validate(any(), any(), any(), any()) } returns emptyList()
         every { tilleggsopplysningerValidator.validate(any()) } returns emptyList()
         every { arbeidssituasjonValidator.validate(any(), any()) } returns emptyList()
         every { skatteforholdOgInntektValidator.validate(any(), any(), any()) } returns emptyList()
@@ -113,13 +114,13 @@ class UtsendtArbeidstakerSkjemaDataValidatorTest {
             UtsendtArbeidstakerArbeidsgiversSkjemaDataDto(),
             "ArbeidsgiversSkjemaData",
             listOf(
-                { verify { utsendingsperiodeOgLandValidator.validate(any()) } },
+                { verify { utsendingsperiodeOgLandValidator.validate(any(), any()) } },
                 { verify { tilleggsopplysningerValidator.validate(any()) } },
                 { verify { vedleggValgValidator.validate(any()) } },
                 { verify { arbeidsgiverensVirksomhetValidator.validate(any(), any(), any(), any()) } },
                 { verify { utenlandsoppdragetValidator.validate(any(), any()) } },
                 { verify { arbeidstakerensLonnValidator.validate(any()) } },
-                { verify { arbeidsstedIUtlandetValidator.validate(any(), any(), any()) } },
+                { verify { arbeidsstedIUtlandetValidator.validate(any(), any(), any(), any()) } },
             ),
             listOf(
                 { verify(exactly = 0) { arbeidssituasjonValidator.validate(any(), any()) } },
@@ -131,13 +132,13 @@ class UtsendtArbeidstakerSkjemaDataValidatorTest {
             UtsendtArbeidstakerArbeidstakersSkjemaDataDto(),
             "ArbeidstakersSkjemaData",
             listOf(
-                { verify { utsendingsperiodeOgLandValidator.validate(any()) } },
+                { verify { utsendingsperiodeOgLandValidator.validate(any(), any()) } },
                 { verify { tilleggsopplysningerValidator.validate(any()) } },
                 { verify { vedleggValgValidator.validate(any()) } },
                 { verify { arbeidssituasjonValidator.validate(any(), any()) } },
                 { verify { skatteforholdOgInntektValidator.validate(any(), any(), any()) } },
                 { verify { familiemedlemmerValidator.validate(any()) } },
-                { verify { arbeidsstedIUtlandetValidator.validate(any(), any(), any()) } },
+                { verify { arbeidsstedIUtlandetValidator.validate(any(), any(), any(), any()) } },
             ),
             listOf(
                 { verify(exactly = 0) { arbeidsgiverensVirksomhetValidator.validate(any(), any(), any(), any()) } },
@@ -149,13 +150,13 @@ class UtsendtArbeidstakerSkjemaDataValidatorTest {
             UtsendtArbeidstakerArbeidsgiverOgArbeidstakerSkjemaDataDto(),
             "ArbeidsgiverOgArbeidstakerSkjemaData",
             listOf(
-                { verify { utsendingsperiodeOgLandValidator.validate(any()) } },
+                { verify { utsendingsperiodeOgLandValidator.validate(any(), any()) } },
                 { verify { tilleggsopplysningerValidator.validate(any()) } },
                 { verify { vedleggValgValidator.validate(any()) } },
                 { verify { arbeidsgiverensVirksomhetValidator.validate(any(), any(), any(), any()) } },
                 { verify { utenlandsoppdragetValidator.validate(any(), any()) } },
                 { verify { arbeidstakerensLonnValidator.validate(any()) } },
-                { verify { arbeidsstedIUtlandetValidator.validate(any(), any(), any()) } },
+                { verify { arbeidsstedIUtlandetValidator.validate(any(), any(), any(), any()) } },
                 { verify { arbeidssituasjonValidator.validate(any(), any()) } },
                 { verify { skatteforholdOgInntektValidator.validate(any(), any(), any()) } },
                 { verify { familiemedlemmerValidator.validate(any()) } },
@@ -172,6 +173,7 @@ class UtsendtArbeidstakerSkjemaDataValidatorTest {
             arbeidsstedForStatsansatt = true,
             arbeidstakerdelForStatsansatt = true,
             lonnOppgisISkatteforhold = true,
+            flereLandTillatt = false,
         )
 
         validator.validateUtsendtArbeidstakerSkjemaData(
@@ -183,14 +185,14 @@ class UtsendtArbeidstakerSkjemaDataValidatorTest {
         )
 
         verify { utenlandsoppdragetValidator.validate(any(), false) }
-        verify { arbeidsstedIUtlandetValidator.validate(any(), true, true) }
+        verify { arbeidsstedIUtlandetValidator.validate(any(), true, true, any()) }
         verify { arbeidssituasjonValidator.validate(any(), true) }
         verify { skatteforholdOgInntektValidator.validate(any(), true, true) }
     }
 
     @Test
     fun `skal kaste ValidationException når validering feiler`() {
-        every { utsendingsperiodeOgLandValidator.validate(any()) } returns listOf(
+        every { utsendingsperiodeOgLandValidator.validate(any(), any()) } returns listOf(
             Violation(field = "utsendingsperiodeOgLand", translationKey = FELT_ER_PAAKREVD)
         )
 

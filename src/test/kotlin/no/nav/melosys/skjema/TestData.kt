@@ -42,6 +42,7 @@ import no.nav.melosys.skjema.types.utsendtarbeidstaker.Farvann
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.FastEllerVekslendeArbeidssted
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.OffshoreDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.OmBordPaFlyDto
+import no.nav.melosys.skjema.types.utsendtarbeidstaker.PaLandArbeidsstedDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.PaLandDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.PaLandFastArbeidsstedDto
 import no.nav.melosys.skjema.types.utsendtarbeidstaker.PaSkipDto
@@ -137,10 +138,15 @@ fun paLandFastArbeidsstedDtoMedDefaultVerdier() = PaLandFastArbeidsstedDto(
     bySted = "Stockholm"
 )
 
+fun paLandArbeidsstedDtoMedDefaultVerdier(land: LandKode = LandKode.SE) = PaLandArbeidsstedDto(
+    land = land,
+    fastEllerVekslendeArbeidssted = FastEllerVekslendeArbeidssted.FAST,
+    fastArbeidssted = paLandFastArbeidsstedDtoMedDefaultVerdier()
+)
+
 fun paLandDtoMedDefaultVerdier() = PaLandDto(
     navnPaVirksomhet = "Test Inc",
-    fastEllerVekslendeArbeidssted = FastEllerVekslendeArbeidssted.FAST,
-    fastArbeidssted = paLandFastArbeidsstedDtoMedDefaultVerdier(),
+    arbeidssteder = listOf(paLandArbeidsstedDtoMedDefaultVerdier()),
     erHjemmekontor = false
 )
 
@@ -179,7 +185,7 @@ fun familiemedlemmerDtoMedDefaultVerdier() = FamiliemedlemmerDto(
 )
 
 fun utsendingsperiodeOgLandDtoMedDefaultVerdier() = UtsendingsperiodeOgLandDto(
-    utsendelseLand = LandKode.SE,
+    utsendelseLand = listOf(LandKode.SE),
     utsendelsePeriode = periodeDtoMedDefaultVerdier()
 )
 
@@ -434,7 +440,7 @@ fun skjemaMedDefaultVerdier(
     data: no.nav.melosys.skjema.types.SkjemaData? = null,
     metadata: UtsendtArbeidstakerMetadata = utsendtArbeidstakerMetadataMedDefaultVerdier(),
     opprettetVia: OpprettetVia? = null,
-    skjemaDefinisjonVersjon: String = "6",
+    skjemaDefinisjonVersjon: String = "7",
     opprettetDato: Instant = Instant.now(),
     endretDato: Instant = Instant.now(),
     opprettetAv: String = fnr,

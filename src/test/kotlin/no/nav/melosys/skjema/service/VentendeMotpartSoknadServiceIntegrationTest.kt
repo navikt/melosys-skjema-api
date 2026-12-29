@@ -70,7 +70,7 @@ class VentendeMotpartSoknadServiceIntegrationTest : ApiTestBase() {
             arbeidsgiverNavn shouldBe "Test Arbeidsgiver AS"
             arbeidsgiverOrgnr shouldBe korrektSyntetiskOrgnr
             utsendingsperiode shouldBe periodeDtoMedDefaultVerdier()
-            utsendelseLand shouldBe LandKode.SE
+            utsendelseLand shouldBe listOf(LandKode.SE)
             innsendtDato shouldBe skjemaRepository.findById(skjema.id!!).orElseThrow().endretDato
         }
     }
@@ -252,7 +252,7 @@ class VentendeMotpartSoknadServiceIntegrationTest : ApiTestBase() {
     private fun UtsendtArbeidstakerArbeidsgiversSkjemaDataDto.medUtsendingsperiode(): UtsendtArbeidstakerArbeidsgiversSkjemaDataDto =
         copy(
             utsendingsperiodeOgLand = UtsendingsperiodeOgLandDto(
-                utsendelseLand = LandKode.SE,
+                utsendelseLand = listOf(LandKode.SE),
                 utsendelsePeriode = periodeDtoMedDefaultVerdier()
             )
         )
