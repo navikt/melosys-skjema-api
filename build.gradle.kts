@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     kotlin("jvm")
     kotlin("plugin.spring")
@@ -29,12 +29,12 @@ gradle.beforeProject {
 val tokenSupportVersion = "6.0.12"
 val mockOAuth2ServerVersion = "8.1.0"
 val kotlinLoggingVersion = "8.0.7"
-val kotestVersion = "6.2.7"
+val kotestVersion = "6.3.0"
 val mockkVersion = "1.14.13"
-val wiremockVersion = "3.13.2"
+val wiremockVersion = "3.13.3"
 val springMockkVersion = "5.0.1"
-val springdocVersion = "3.3.0"
-val shedlockVersion = "7.12.0"
+val springdocVersion = "3.3.1"
+val shedlockVersion = "7.13.0"
 val logstashLogbackEncoderVersion = "9.0"
 val opentelemetryLogbackVersion = "2.34.0-alpha"
 
@@ -78,11 +78,11 @@ dependencies {
     implementation("com.github.ben-manes.caffeine:caffeine")
 
     // PDF generation
-    implementation("io.github.openhtmltopdf:openhtmltopdf-core:1.2.6")
-    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.6")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-core:1.4.1")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.4.1")
 
     // GCP Cloud Storage for vedlegg
-    implementation("com.google.cloud:google-cloud-storage:2.81.0")
+    implementation("com.google.cloud:google-cloud-storage:2.82.0")
 
     runtimeOnly("org.postgresql:postgresql")
 
